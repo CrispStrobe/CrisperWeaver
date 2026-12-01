@@ -9,6 +9,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../main.dart' show modelServiceProvider;
 import '../services/live_translate/live_translate_config.dart';
+import '../services/live_translate/face_to_face.dart';
 import '../services/live_translate/live_translate_controller.dart';
 import '../services/live_translate/opus_mt_plan.dart';
 import '../services/log_service.dart';
@@ -20,6 +21,7 @@ import '../services/text_translation_service.dart';
 import '../utils/file_picker_util.dart';
 import '../utils/platform_utils.dart' as plat;
 import '../utils/window_fullscreen.dart';
+import '../widgets/glossary_editor.dart';
 
 /// §D — live captions + translation for talks, discussions and conferences.
 ///
@@ -116,6 +118,15 @@ class _LiveTranslateScreenState extends ConsumerState<LiveTranslateScreen> {
     });
   }
 
+  static LiveLayout _nextLayout(LiveLayout l) =>
+      LiveLayout.values[(l.index + 1) % LiveLayout.values.length];
+
+  static IconData _layoutIcon(LiveLayout l) => switch (l) {
+        LiveLayout.stacked => Icons.view_agenda_outlined,
+        LiveLayout.columns => Icons.view_column_outlined,
+        LiveLayout.faceToFace => Icons.people_outline,
+      };
+
   void _font(double delta) => _set(_cfg.copyWith(fontSize: _cfg.fontSize + delta));
 
   KeyEventResult _onKey(FocusNode _, KeyEvent e) {
@@ -131,10 +142,7 @@ class _LiveTranslateScreenState extends ConsumerState<LiveTranslateScreen> {
         k == LogicalKeyboardKey.numpadSubtract) {
       _font(-4);
     } else if (k == LogicalKeyboardKey.keyL) {
-      _set(_cfg.copyWith(
-          layout: _cfg.layout == LiveLayout.stacked
-              ? LiveLayout.columns
-              : LiveLayout.stacked));
+      _set(_cfg.copyWith(layout: _nextLayout(_cfg.layout)));
     } else if (k == LogicalKeyboardKey.keyS) {
       _set(_cfg.copyWith(showSource: !_cfg.showSource));
     } else if (k == LogicalKeyboardKey.escape) {
@@ -337,9 +345,72 @@ class _LiveTranslateScreenState extends ConsumerState<LiveTranslateScreen> {
         ),
       );
     }
-    return _cfg.layout == LiveLayout.columns
-        ? _columns(st, dark, hasOpen)
-        : _stacked(st, dark, hasOpen);
+    return switch (_cfg.layout) {
+      LiveLayout.columns => _columns(st, dark, hasOpen),
+      LiveLayout.faceToFace => _faceToFace(st, dark, hasOpen),
+      LiveLayout.stacked => _stacked(st, dark, hasOpen),
+    };
+  }
+
+  /// Two halves for two people across a table: the bottom one reads
+  /// language A, the top one — turned 180° for the person opposite —
+  /// language B. Each half shows the whole conversation in its language:
+  /// the other person's sentences translated, its own dimmed.
+  Widget _faceToFace(LiveTranslateState st, bool dark, bool hasOpen) {
+    final (a, b) = _cfg.facePair;
+    Widget half(String side) {
+      final rows = <Widget>[];
+      if (hasOpen) {
+        final lang = st.currentLang ?? _cfg.fixedSource;
+        final text = lang == side
+            ? [st.held, st.tail].where((s) => s.isNotEmpty).join(' ')
+            : (st.drafts[side] ?? '');
+        if (text.isNotEmpty) {
+          rows.add(_line(side, text, dark, dim: true, source: lang == side));
+        }
+      }
+      for (final u in st.units.reversed) {
+        final line = faceToFaceLine(u, side, showOwn: _cfg.showSource);
+        if (line == null) continue;
+        rows.add(_line(side, line.text, dark,
+            dim: line.own || line.pending,
+            source: line.own,
+            revised: !line.own && u.revised.contains(side)));
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: _LangBadge(
+                lang: side, size: _cfg.fontSize * 0.45, dark: dark, long: true),
+          ),
+          SizedBox(height: _cfg.fontSize * 0.3),
+          Expanded(child: ListView(reverse: true, children: rows)),
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        Expanded(
+          child: RotatedBox(
+            key: const ValueKey('face-top'),
+            quarterTurns: 2,
+            child: half(b),
+          ),
+        ),
+        Divider(
+            height: _cfg.fontSize * 0.6,
+            thickness: 2,
+            color: dark ? Colors.white24 : Colors.black26),
+        Expanded(
+          child: KeyedSubtree(
+            key: const ValueKey('face-bottom'),
+            child: half(a),
+          ),
+        ),
+      ],
+    );
   }
 
   List<String> _visibleLangs() => [
@@ -599,16 +670,23 @@ class _LiveTranslateScreenState extends ConsumerState<LiveTranslateScreen> {
                 color: fg,
                 icon: const Icon(Icons.text_increase),
                 onPressed: () => _font(4)),
+            if (st.dubbing != null)
+              Tooltip(
+                message: l.liveDubActive(st.dubbing!),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Icon(
+                    st.dubSpeaking ? Icons.volume_up : Icons.volume_mute,
+                    color: st.dubSpeaking ? Colors.greenAccent : fg,
+                  ),
+                ),
+              ),
             IconButton(
               tooltip: l.liveToggleLayout,
               color: fg,
-              icon: Icon(_cfg.layout == LiveLayout.stacked
-                  ? Icons.view_column_outlined
-                  : Icons.view_agenda_outlined),
-              onPressed: () => _set(_cfg.copyWith(
-                  layout: _cfg.layout == LiveLayout.stacked
-                      ? LiveLayout.columns
-                      : LiveLayout.stacked)),
+              icon: Icon(_layoutIcon(_nextLayout(_cfg.layout))),
+              onPressed: () =>
+                  _set(_cfg.copyWith(layout: _nextLayout(_cfg.layout))),
             ),
             IconButton(
               tooltip: l.liveCopyTranscript,
@@ -792,8 +870,18 @@ class _LiveTranslateScreenState extends ConsumerState<LiveTranslateScreen> {
                         child: Text(l.liveReplayHelp, style: theme.textTheme.bodySmall)),
                   ],
                 ),
+                SwitchListTile(
+                  key: const ValueKey('live-save-audio'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l.liveSaveAudio),
+                  subtitle: Text(l.liveSaveAudioHelp),
+                  value: _cfg.saveSessionAudio,
+                  onChanged: (v) => _set(_cfg.copyWith(saveSessionAudio: v)),
+                ),
               ]),
               _section(theme, Icons.tv, l.liveDisplayTitle, _displayControls(l, theme)),
+              _section(theme, Icons.record_voice_over_outlined, l.liveDubTitle,
+                  _dubControls(l, theme)),
             ],
           ),
         ),
@@ -1191,6 +1279,8 @@ class _LiveTranslateScreenState extends ConsumerState<LiveTranslateScreen> {
         const SizedBox(height: 4),
         Text(l.liveLidHelp, style: theme.textTheme.bodySmall),
       ],
+      const SizedBox(height: 12),
+      const Align(alignment: Alignment.centerLeft, child: GlossaryButton()),
       if (asr.isEmpty || translators.isEmpty || (!hasAudioLid && !hasTextLid)) ...[
         const SizedBox(height: 12),
         Row(
@@ -1275,10 +1365,38 @@ class _LiveTranslateScreenState extends ConsumerState<LiveTranslateScreen> {
               value: LiveLayout.columns,
               icon: const Icon(Icons.view_column_outlined),
               label: Text(l.liveLayoutColumns)),
+          ButtonSegment(
+              value: LiveLayout.faceToFace,
+              icon: const Icon(Icons.people_outline),
+              label: Text(l.liveLayoutFaceToFace)),
         ],
         selected: {_cfg.layout},
         onSelectionChanged: (s) => _set(_cfg.copyWith(layout: s.first)),
       ),
+      if (_cfg.layout == LiveLayout.faceToFace) ...[
+        const SizedBox(height: 8),
+        Text(l.liveFaceToFaceHelp, style: theme.textTheme.bodySmall),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: InputDecorator(
+                decoration: InputDecoration(labelText: l.liveFaceBottom),
+                child: _langDropdown(_cfg.facePair.$1,
+                    (v) => _setFacePair(v, _cfg.facePair.$2)),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: InputDecorator(
+                decoration: InputDecoration(labelText: l.liveFaceTop),
+                child: _langDropdown(_cfg.facePair.$2,
+                    (v) => _setFacePair(_cfg.facePair.$1, v)),
+              ),
+            ),
+          ],
+        ),
+      ],
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(l.liveShowSource),
@@ -1308,6 +1426,62 @@ class _LiveTranslateScreenState extends ConsumerState<LiveTranslateScreen> {
       ),
       if (!plat.isMobile)
         Text(l.liveKeyboardHint, style: theme.textTheme.bodySmall),
+    ];
+  }
+
+  /// Face-to-face: the two languages, and routes that translate each into
+  /// the other (detection then sends every sentence to the right half).
+  void _setFacePair(String a, String b) {
+    if (a == b) return;
+    _set(_cfg.copyWith(
+      faceA: a,
+      faceB: b,
+      routes: {
+        ..._cfg.routes,
+        a: [b],
+        b: [a],
+      },
+      lidMode: _cfg.lidMode == LiveLidMode.fixed ? LiveLidMode.auto : null,
+    ));
+  }
+
+  List<Widget> _dubControls(AppLocalizations l, ThemeData theme) {
+    final targets = _cfg.allTargets;
+    final voiced = _cfg.effectiveDubLanguage;
+    return [
+      Text(l.liveDubHelp, style: theme.textTheme.bodySmall),
+      SwitchListTile(
+        key: const ValueKey('live-dub'),
+        contentPadding: EdgeInsets.zero,
+        title: Text(l.liveDubEnable),
+        value: _cfg.dubEnabled,
+        onChanged: targets.isEmpty
+            ? null
+            : (v) => _set(_cfg.copyWith(dubEnabled: v)),
+      ),
+      if (_cfg.dubEnabled && voiced != null) ...[
+        if (targets.length > 1)
+          DropdownButtonFormField<String>(
+            initialValue: voiced,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: l.liveDubLanguage),
+            items: [
+              for (final t in targets)
+                DropdownMenuItem(
+                    value: t, child: Text('${languageAutonym(t)} ($t)')),
+            ],
+            onChanged: (v) {
+              if (v != null) _set(_cfg.copyWith(dubLanguage: v));
+            },
+          ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l.liveDubMuteCapture),
+          subtitle: Text(l.liveDubMuteCaptureHelp),
+          value: _cfg.dubPauseCapture,
+          onChanged: (v) => _set(_cfg.copyWith(dubPauseCapture: v)),
+        ),
+      ],
     ];
   }
 

@@ -5,6 +5,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:path/path.dart' as p;
 
 import '../../engines/transcription_engine.dart' show TranscriptionSegment;
@@ -16,8 +17,12 @@ import '../model_catalog.dart';
 import '../model_service.dart';
 import '../settings_service.dart';
 import '../system_audio_capture_service.dart';
+import '../translation_glossary.dart';
+import '../tts_service.dart';
 import '../vad_service.dart';
+import '../../utils/streaming_wav_writer.dart';
 import 'live_asr_worker.dart';
+import 'live_dubber.dart';
 import 'live_translate_config.dart';
 import 'live_translator_worker.dart';
 import 'revision_planner.dart';
@@ -91,6 +96,8 @@ class LiveTranslateState {
     this.startedAt,
     this.savedHistoryId,
     this.revision = 0,
+    this.dubbing,
+    this.dubSpeaking = false,
   });
 
   final LiveStatus status;
@@ -120,6 +127,12 @@ class LiveTranslateState {
   /// [LiveUnit] gained a translation in place.
   final int revision;
 
+  /// The TTS model voicing the dub (`model · voice`), null when off.
+  final String? dubbing;
+
+  /// A dub clip is playing (the capture is muted meanwhile, if set).
+  final bool dubSpeaking;
+
   bool get isActive =>
       status == LiveStatus.loading ||
       status == LiveStatus.running ||
@@ -141,6 +154,8 @@ class LiveTranslateState {
     String? translator,
     DateTime? startedAt,
     String? savedHistoryId,
+    String? dubbing,
+    bool? dubSpeaking,
   }) =>
       LiveTranslateState(
         status: status ?? this.status,
@@ -158,6 +173,8 @@ class LiveTranslateState {
         startedAt: startedAt ?? this.startedAt,
         savedHistoryId: savedHistoryId ?? this.savedHistoryId,
         revision: revision + 1,
+        dubbing: dubbing ?? this.dubbing,
+        dubSpeaking: dubSpeaking ?? this.dubSpeaking,
       );
 }
 
@@ -249,6 +266,24 @@ class LiveTranslateController extends Notifier<LiveTranslateState> {
   int _nextKey = 0;
   double _lastUnitT = 0;
   String? _asrName;
+
+  // Glossary, read once per session.
+  TranslationGlossary _glossary = TranslationGlossary.empty;
+
+  // Live dubbing (spoken translation).
+  LiveDubber? _dubber;
+  AudioPlayer? _dubPlayer;
+  String? _dubLang;
+  final Set<int> _dubbed = {};
+
+  /// Feed the recogniser silence while a dub plays (live capture only).
+  bool _muteWhileDubbing = false;
+
+  // Session audio kept for History.
+  StreamingWavWriter? _inputWav;
+  StreamingWavWriter? _dubWav;
+  String? _replayFile;
+  final Stopwatch _clock = Stopwatch();
 
   /// Draft translations stop while committed sentences take longer than
   /// this to translate — a slow translator would still be busy with a
@@ -517,6 +552,9 @@ class LiveTranslateController extends Notifier<LiveTranslateState> {
     _pendingDraft = null;
     _inFlight = false;
     _avgCommitMs = 0;
+    _dubbed.clear();
+    _replayFile = replayFile;
+    _glossary = ref.read(settingsServiceProvider).translationGlossary;
     state = LiveTranslateState(
         status: LiveStatus.loading, startedAt: DateTime.now());
     try {
@@ -530,12 +568,24 @@ class LiveTranslateController extends Notifier<LiveTranslateState> {
         if (paths.warning != null) paths.warning!,
       ];
       if (notes.isNotEmpty) state = state.copyWith(message: notes.join('\n'));
+      String? dubNote;
       await Future.wait([
         _spawnAsr(paths),
         if (paths.hasTranslator) _spawnTranslator(paths),
         if (paths.revisePath != null) _spawnReviser(paths),
+        if (_config.dubEnabled && _config.effectiveDubLanguage != null)
+          _startDubbing().then((n) => dubNote = n),
       ]);
+      if (dubNote != null) {
+        state = state.copyWith(
+            message: [if (state.message != null) state.message!, dubNote!]
+                .join('\n'));
+      }
+      await _openRecordings(replayFile);
       await _startAudio(replayFile);
+      _clock
+        ..reset()
+        ..start();
       state = state.copyWith(status: LiveStatus.running);
       Log.instance.i('live', 'started', fields: {
         'asr': p.basename(paths.asrPath),
@@ -593,15 +643,19 @@ class LiveTranslateController extends Notifier<LiveTranslateState> {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
     }
+    // Let the dub finish the sentence it is on and what is queued, briefly.
+    await _dubber?.drained(const Duration(seconds: 15));
+    final tracks = _closeRecordings(keep: _session.isNotEmpty);
     await _teardown();
     Log.instance.i('live', 'stopped', fields: {'sentences': _session.length});
-    final saved = await _saveToHistory();
+    final saved = await _saveToHistory(tracks);
     state = state.copyWith(
       status: LiveStatus.idle,
       tail: '',
       held: '',
       drafts: const {},
       savedHistoryId: saved,
+      dubSpeaking: false,
     );
   }
 
@@ -609,7 +663,7 @@ class LiveTranslateController extends Notifier<LiveTranslateState> {
   /// one segment per sentence, labelled with its language, its translations
   /// on the lines below (so every export format carries them), and the
   /// structured form in segment metadata. Returns the entry id.
-  Future<String?> _saveToHistory() async {
+  Future<String?> _saveToHistory(Map<String, String> tracks) async {
     if (_session.isEmpty) return null;
     try {
       final segments = [
@@ -651,6 +705,9 @@ class LiveTranslateController extends Notifier<LiveTranslateState> {
       final entry = await ref.read(historyServiceProvider).save(
             engineId: 'crispasr-live',
             segments: segments,
+            // A rehearsal replayed a file: that file is the session's audio.
+            sourcePath: _replayFile,
+            audioTracks: tracks,
             modelId: _asrName,
             language: langs.length == 1 ? langs.first : langs.join('+'),
             processingTime: state.startedAt == null
@@ -681,6 +738,9 @@ class LiveTranslateController extends Notifier<LiveTranslateState> {
 
   Future<void> _teardown() async {
     await _stopAudio();
+    await _stopDubbing();
+    // A session that never reached stop() keeps no audio.
+    _closeRecordings(keep: false);
     await Future.wait([
       _stopWorker(_asrPort, _asrStopped, const Duration(seconds: 5)),
       _stopWorker(_trPort, _trStopped, const Duration(seconds: 5)),
@@ -865,12 +925,21 @@ class LiveTranslateController extends Notifier<LiveTranslateState> {
       }
       _stopCapture = () => unawaited(audio.stopStreaming());
     }
+    // While the dub speaks, the microphone (or the system-audio loopback)
+    // hears it: send the recogniser silence of the same length instead, so
+    // the stream clock stays right and the dub is not transcribed again.
+    // The saved session audio keeps what was really captured.
+    _muteWhileDubbing = _config.dubPauseCapture;
     _audioSub = frames.listen(
-      (f) => _asrPort?.send({
-        'type': 'audio',
-        'pcm': f,
-        'capturedAtMs': DateTime.now().millisecondsSinceEpoch
-      }),
+      (f) {
+        _inputWav?.add(f);
+        final mute = _muteWhileDubbing && (_dubber?.speaking ?? false);
+        _asrPort?.send({
+          'type': 'audio',
+          'pcm': mute ? Float32List(f.length) : f,
+          'capturedAtMs': DateTime.now().millisecondsSinceEpoch
+        });
+      },
       // The capture died (device gone, tool failed): say so on the board
       // rather than showing a silent room.
       onError: (Object e) {
@@ -953,6 +1022,7 @@ class LiveTranslateController extends Notifier<LiveTranslateState> {
         }
         state =
             state.copyWith(units: units, currentLang: lang, drafts: const {});
+        _maybeDub(unit);
         for (final t in unit.targets) {
           if (unit.translations.containsKey(t)) continue;
           _queue.add((unit.key, unit.text, lang, t));
@@ -1010,6 +1080,7 @@ class LiveTranslateController extends Notifier<LiveTranslateState> {
       if (unit != null) {
         if (msg['type'] == 'translation') {
           unit.translations[tgt] = msg['text'] as String;
+          _maybeDub(unit);
           final ms = msg['ms'] as int;
           _avgCommitMs = _avgCommitMs == 0 ? ms : (_avgCommitMs * 3 + ms) ~/ 4;
         } else {
@@ -1088,6 +1159,7 @@ class LiveTranslateController extends Notifier<LiveTranslateState> {
       'text': task.$1.text,
       'src': task.$1.lang,
       'tgt': task.$2,
+      ..._glossaryField(task.$1.text, task.$1.lang, task.$2),
     });
   }
 
@@ -1155,7 +1227,192 @@ class LiveTranslateController extends Notifier<LiveTranslateState> {
       'text': next.$2,
       'src': next.$3,
       'tgt': next.$4,
+      ..._glossaryField(next.$2, next.$3, next.$4),
     });
+  }
+
+  Map<String, Object> _glossaryField(String text, String src, String tgt) {
+    if (_glossary.isEmpty) return const {};
+    final wire = _glossary.toWire(text, src, tgt);
+    return wire.isEmpty ? const {} : {'glossary': wire};
+  }
+
+  // ---------------------------------------------------------------------
+  // Live dubbing
+  // ---------------------------------------------------------------------
+
+  /// Open the TTS model for the voiced language and the player. Returns a
+  /// notice for the board when dubbing cannot run (the session goes on
+  /// without it), null when it is ready.
+  Future<String?> _startDubbing() async {
+    final lang = _config.effectiveDubLanguage;
+    if (lang == null) return null;
+    try {
+      final ms = ref.read(modelServiceProvider);
+      final settings = ref.read(settingsServiceProvider);
+      final models = await ms.getWhisperCppModels();
+      final choice = LiveDubber.pickDubTts(
+        models: models,
+        lang: lang,
+        companionsOf: (n) => ms.lookupDefinition(n)?.companions ?? const [],
+        defaultModel: settings.defaultTtsModel,
+        defaultVoice: settings.defaultTtsVoice,
+      );
+      if (choice == null) {
+        return 'No text-to-speech model for ${languageAutonym(lang)} is '
+            'downloaded, so the translation is not spoken. Download Kokoro '
+            'or a Piper voice from Models → TTS.';
+      }
+      final backend = models
+          .where((m) => m.name == choice.model)
+          .firstOrNull
+          ?.backend;
+      final tts = ref.read(ttsServiceProvider);
+      final status = await tts.prepare(
+        modelName: choice.model,
+        voiceName: choice.voice,
+        codecName: choice.codec,
+        outputLanguage: TtsService.outputLanguageBackends.contains(backend)
+            ? lang
+            : null,
+      );
+      if (!status.ready) {
+        return 'Spoken translation is off: ${choice.model} could not be '
+            'loaded${status.errorMessage == null ? '' : ' (${status.errorMessage})'}.';
+      }
+      final player = AudioPlayer();
+      _dubPlayer = player;
+      _dubLang = lang;
+      _dubber = LiveDubber(
+        synth: (text) => tts.synthesize(text, trimSilence: true),
+        play: (audio) => _playDub(tts, player, audio),
+        stopPlayback: () async {
+          try {
+            await player.stop();
+          } catch (_) {}
+        },
+        onSpeaking: (on) => state = state.copyWith(dubSpeaking: on),
+        onClip: _recordDub,
+      );
+      state = state.copyWith(dubbing: '${languageAutonym(lang)}: $choice');
+      Log.instance.i('live', 'dubbing ready',
+          fields: {'lang': lang, 'tts': choice.toString()});
+      return null;
+    } catch (e, st) {
+      Log.instance.w('live', 'dubbing setup failed', error: e, stack: st);
+      return 'Spoken translation is off: $e';
+    }
+  }
+
+  /// Play one clip to the end. The WAV goes through [TtsService.writeWav]
+  /// like every other synthesis, so it carries the AI-audio marking.
+  static Future<void> _playDub(
+      TtsService tts, AudioPlayer player, SynthesizedAudio audio) async {
+    final file = await tts.writeWav(audio,
+        basename: 'crisperweaver-live-dub-'
+            '${DateTime.now().microsecondsSinceEpoch}.wav');
+    try {
+      await player.setFilePath(file.path);
+      final done = player.processingStateStream
+          .firstWhere((s) => s == ProcessingState.completed);
+      unawaited(player.play());
+      final ms = (audio.durationSeconds * 1000).round() + 5000;
+      await done.timeout(Duration(milliseconds: ms), onTimeout: () {
+        return ProcessingState.completed;
+      });
+      await player.stop();
+    } finally {
+      try {
+        await file.delete();
+      } catch (_) {}
+    }
+  }
+
+  /// Queue [unit]'s translation in the voiced language once it exists —
+  /// the fast translation, once per sentence (a later paragraph revision
+  /// is not spoken again).
+  void _maybeDub(LiveUnit unit) {
+    final d = _dubber, lang = _dubLang;
+    if (d == null || lang == null || _dubbed.contains(unit.key)) return;
+    final text = unit.translations[lang];
+    if (text == null || text.trim().isEmpty) return;
+    _dubbed.add(unit.key);
+    d.enqueue(text);
+  }
+
+  Future<void> _stopDubbing() async {
+    final d = _dubber, player = _dubPlayer;
+    _dubber = null;
+    _dubPlayer = null;
+    _dubLang = null;
+    if (d != null) {
+      await d.close();
+      if (d.dropped > 0) {
+        Log.instance.i('live', 'dub fell behind',
+            fields: {'droppedSentences': d.dropped});
+      }
+    }
+    try {
+      await player?.dispose();
+    } catch (_) {}
+  }
+
+  // ---------------------------------------------------------------------
+  // Session audio for History
+  // ---------------------------------------------------------------------
+
+  Future<void> _openRecordings(String? replayFile) async {
+    if (!_config.saveSessionAudio) return;
+    try {
+      final dir = await ref.read(historyServiceProvider).audioDirectory();
+      final stamp = DateTime.now().millisecondsSinceEpoch;
+      // A replayed file is its own record; only a live capture is kept.
+      if (replayFile == null) {
+        _inputWav = StreamingWavWriter.open(
+            p.join(dir.path, 'live-$stamp-input.wav'));
+      }
+      if (_dubber != null) {
+        _dubWav =
+            StreamingWavWriter.open(p.join(dir.path, 'live-$stamp-dub.wav'));
+      }
+    } catch (e) {
+      Log.instance.w('live', 'session audio unavailable', error: e);
+    }
+  }
+
+  /// The dub track is aligned with the input: silence up to the moment
+  /// a clip starts, then the clip (at 16 kHz).
+  void _recordDub(SynthesizedAudio audio) {
+    final w = _dubWav;
+    if (w == null) return;
+    final at = (_clock.elapsedMilliseconds * w.sampleRate) ~/ 1000;
+    w.addSilence(at - w.samples);
+    w.add(audio.sampleRate == w.sampleRate
+        ? audio.samples
+        : _resample(audio.samples, audio.sampleRate, w.sampleRate));
+  }
+
+  /// Finish the WAV files. [keep]: return them as History tracks;
+  /// otherwise delete them.
+  Map<String, String> _closeRecordings({required bool keep}) {
+    final out = <String, String>{};
+    for (final (role, w) in [('input', _inputWav), ('dub', _dubWav)]) {
+      if (w == null) continue;
+      try {
+        w.close();
+        if (keep && w.samples > 0) {
+          out[role] = w.path;
+        } else {
+          File(w.path).deleteSync();
+        }
+      } catch (e) {
+        Log.instance.w('live', 'session audio close failed', error: e);
+      }
+    }
+    _inputWav = null;
+    _dubWav = null;
+    _clock.stop();
+    return out;
   }
 }
 

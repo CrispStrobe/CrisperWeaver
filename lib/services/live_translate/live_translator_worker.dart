@@ -10,7 +10,9 @@
 // marian` routing, with the general model as the fallback.
 //
 // Wire protocol:
-//   main → worker: {type: translate, key, text, src, tgt}
+//   main → worker: {type: translate, key, text, src, tgt, glossary?}
+//                  glossary: [[source, target], …] forced term pairs that
+//                  occur in text (TranslationGlossary.toWire)
 //                  {type: stop}
 //   worker → main: {type: ready, kind}
 //                  {type: error, message}
@@ -22,6 +24,7 @@ import 'dart:async';
 import 'dart:isolate';
 
 import '../../native/crispasr_import.dart' as crispasr;
+import '../translation_glossary.dart';
 
 class LiveTranslatorArgs {
   const LiveTranslatorArgs({
@@ -108,8 +111,13 @@ Future<void> liveTranslatorWorkerEntry(LiveTranslatorArgs args) async {
     final tgt = msg['tgt'] as String;
     final sw = Stopwatch()..start();
     try {
-      final text = await tr.translate(
-          msg['text'] as String, msg['src'] as String, tgt);
+      final text = await translateWithGlossary(
+          tr.translate,
+          msg['text'] as String,
+          msg['src'] as String,
+          tgt,
+          TranslationGlossary.fromWire(msg['glossary']),
+          acceptsInstructions: tr is _ChatTranslator);
       out.send({
         'type': 'translation',
         'key': key,
@@ -123,12 +131,39 @@ Future<void> liveTranslatorWorkerEntry(LiveTranslatorArgs args) async {
   }
 }
 
+/// Apply [glossary] around one translation: a translation LLM
+/// ([acceptsInstructions]) is told the term pairs, any other translator
+/// sees placeholders that are swapped for the target terms afterwards.
+/// Pure apart from [translate], for tests.
+Future<String> translateWithGlossary(
+  Future<String> Function(String text, String src, String tgt,
+          {String instruction})
+      translate,
+  String text,
+  String src,
+  String tgt,
+  TranslationGlossary glossary, {
+  required bool acceptsInstructions,
+}) async {
+  if (glossary.isEmpty) return translate(text, src, tgt);
+  if (acceptsInstructions) {
+    return translate(text, src, tgt,
+        instruction: glossary.promptHint(text, src, tgt));
+  }
+  final p = glossary.protect(text, src, tgt);
+  if (p.isEmpty) return translate(text, src, tgt);
+  return p.restore(await translate(p.text, src, tgt));
+}
+
 abstract class _Translator {
   String get kind;
 
   /// A direction this translator certainly handles, for the warm-up probe.
   (String, String) get probePair => ('en', 'de');
-  Future<String> translate(String text, String src, String tgt);
+  /// [instruction] is an extra prompt line (glossary constraints); only
+  /// a chat translator can use it, the others ignore it.
+  Future<String> translate(String text, String src, String tgt,
+      {String instruction = ''});
   void close();
 }
 
@@ -169,7 +204,8 @@ class _PairRoutingTranslator extends _Translator {
   }
 
   @override
-  Future<String> translate(String text, String src, String tgt) async {
+  Future<String> translate(String text, String src, String tgt,
+      {String instruction = ''}) async {
     switch (route(_a.pairModels.keys.toSet(), _general != null, src, tgt)) {
       case 'pair':
         return _pair('$src-$tgt').translate(text, src, tgt);
@@ -177,7 +213,7 @@ class _PairRoutingTranslator extends _Translator {
         final english = await _pair('$src-en').translate(text, src, 'en');
         return _pair('en-$tgt').translate(english, 'en', tgt);
       case 'general':
-        return _general!.translate(text, src, tgt);
+        return _general!.translate(text, src, tgt, instruction: instruction);
       default:
         throw StateError('No translation model for $src → $tgt. Download '
             'Opus-MT $src→$tgt (or $src→en and en→$tgt), or a general '
@@ -228,7 +264,8 @@ class _SessionTranslator extends _Translator {
   String get kind => _s.backend;
 
   @override
-  Future<String> translate(String text, String src, String tgt) async =>
+  Future<String> translate(String text, String src, String tgt,
+          {String instruction = ''}) async =>
       (_s.translateText(text, src, tgt) ?? '').trim();
 
   @override
@@ -256,10 +293,15 @@ class _ChatTranslator extends _Translator {
   String get kind => 'llm:$_preset';
 
   @override
-  Future<String> translate(String text, String src, String tgt) async {
+  Future<String> translate(String text, String src, String tgt,
+      {String instruction = ''}) async {
     _s.reset(); // every sentence is its own conversation
     final raw = await _s.generate(
-      [crispasr.ChatMessage.user(buildTranslationPrompt(_preset, text, src, tgt))],
+      [
+        crispasr.ChatMessage.user(buildTranslationPrompt(
+            _preset, text, src, tgt,
+            instruction: instruction))
+      ],
       params: const crispasr.ChatGenerateParams(
         maxTokens: 256,
         temperature: 0, // greedy: a translation, not a conversation
@@ -282,15 +324,20 @@ String translationPromptPreset(String modelPath) =>
         : 'hy-mt2';
 
 /// The prompts of crispasr_run.cpp's `--translate-prompt` presets, verbatim.
+///
+/// A non-empty [instruction] (glossary constraints) goes on its own line
+/// before the text; without one the prompt is byte-identical to upstream's.
 String buildTranslationPrompt(
-    String preset, String text, String src, String tgt) {
+    String preset, String text, String src, String tgt,
+    {String instruction = ''}) {
+  final extra = instruction.isEmpty ? '' : '$instruction\n';
   if (preset == 'index-translate') {
     return '请将以下${langNameZh(src)}文本翻译为${langNameZh(tgt)}，'
-        '直接输出翻译结果，不要进行任何解释。\n\n$text';
+        '直接输出翻译结果，不要进行任何解释。\n$extra\n$text';
   }
   return 'Translate the following text into ${langNameEn(tgt)}. Note that '
       'you should only output the translated result without any additional '
-      'explanation:\n\n$text';
+      'explanation:\n$extra\n$text';
 }
 
 /// Strip a reasoning model's `<think>` block and stray wrapping.

@@ -10,6 +10,7 @@ import '../main.dart' show modelServiceProvider;
 import 'live_translate/live_translator_worker.dart';
 import 'log_service.dart';
 import 'model_service.dart';
+import 'translation_glossary.dart';
 
 /// Text-to-text translation via CrispASR's `crispasr_session_translate_text`
 /// (M2M-100, MAD-LAD, gemma4-e2b's translation head). Sessions are cached
@@ -55,6 +56,9 @@ class TextTranslationService {
     required String srcLang,
     required String tgtLang,
     int maxTokens = 0,
+    /// Forced term pairs: a prompt instruction for a translation LLM,
+    /// placeholder-protected terms for any other translator.
+    TranslationGlossary glossary = TranslationGlossary.empty,
   }) async {
     final modelPath = await _resolvePath(modelName);
     if (modelPath == null) {
@@ -70,7 +74,8 @@ class TextTranslationService {
     if (modelService.lookupDefinition(modelName)?.backend ==
         chatTranslateBackend) {
       if (text.trim().isEmpty) return '';
-      return _chatTranslate(modelPath, text, srcLang, tgtLang);
+      return _chatTranslate(modelPath, text, srcLang, tgtLang,
+          glossary: glossary.toWire(text, srcLang, tgtLang));
     }
 
     if (_session == null || _loadedPath != modelPath) {
@@ -102,12 +107,20 @@ class TextTranslationService {
     if (text.trim().isEmpty) return '';
 
     try {
-      final out = _session!.translateText(
-        text,
+      final protected = glossary.protect(text, srcLang, tgtLang);
+      final raw = _session!.translateText(
+        protected.text,
         srcLang,
         tgtLang,
         maxTokens: maxTokens,
       );
+      final out = raw == null || protected.isEmpty
+          ? raw
+          : protected.restore(raw);
+      if (raw != null && !protected.isEmpty && protected.missing(raw) > 0) {
+        Log.instance.w('translate', 'glossary placeholder lost',
+            fields: {'missing': protected.missing(raw)});
+      }
       if (out == null) {
         throw const TextTranslationException(
           'CrispASR returned no translation — is the loaded model '
@@ -140,7 +153,8 @@ class TextTranslationService {
   int _chatSeq = 0;
 
   Future<String> _chatTranslate(
-      String modelPath, String text, String src, String tgt) async {
+      String modelPath, String text, String src, String tgt,
+      {List<List<String>> glossary = const []}) async {
     if (_chatPort == null || _chatPath != modelPath) {
       _closeChat();
       final events = ReceivePort();
@@ -195,6 +209,7 @@ class TextTranslationService {
       'text': text,
       'src': src,
       'tgt': tgt,
+      if (glossary.isNotEmpty) 'glossary': glossary,
     });
     return c.future;
   }

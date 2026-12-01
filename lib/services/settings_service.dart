@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../engines/engine_factory.dart';
 import '../services/hotkey_service.dart' show HotkeyAction;
 import '../services/log_service.dart';
+import 'translation_glossary.dart';
 
 /// Central service for managing application settings and persistence.
 class SettingsService {
@@ -690,6 +691,24 @@ class SettingsService {
 
   Future<void> setLiveTranslateConfig(Map<String, Object?> json) =>
       _prefs.setString('live_translate_config_v1', jsonEncode(json));
+
+  // --- Translation glossary (forced term pairs) ---
+
+  /// User-edited source → target term pairs, applied by every translation
+  /// path (live captions, the Translate screen). Malformed data reads as
+  /// an empty glossary.
+  TranslationGlossary get translationGlossary {
+    final raw = _prefs.getString('translation_glossary_v1');
+    if (raw == null) return TranslationGlossary.empty;
+    try {
+      return TranslationGlossary.fromJson(jsonDecode(raw));
+    } catch (_) {
+      return TranslationGlossary.empty;
+    }
+  }
+
+  Future<void> setTranslationGlossary(TranslationGlossary g) =>
+      _prefs.setString('translation_glossary_v1', jsonEncode(g.toJson()));
 }
 
 /// Provider for the SettingsService.

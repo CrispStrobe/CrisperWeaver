@@ -4199,6 +4199,91 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveLayoutColumns => 'Columns';
 
   @override
+  String get glossaryTitle => 'Translation glossary';
+
+  @override
+  String glossaryButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Glossary ($count terms)',
+      one: 'Glossary (1 term)',
+      zero: 'Glossary',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glossaryHelp =>
+      'Terms that must always be translated the same way. Translation LLMs are told the pairs; other translators get the term swapped in after translation. Leave the language codes empty to apply a pair in every direction.';
+
+  @override
+  String get glossarySource => 'Source term';
+
+  @override
+  String get glossaryTarget => 'Translation';
+
+  @override
+  String get glossaryFrom => 'from';
+
+  @override
+  String get glossaryTo => 'to';
+
+  @override
+  String get glossaryAdd => 'Add term';
+
+  @override
+  String get liveLayoutFaceToFace => 'Face to face';
+
+  @override
+  String get liveFaceToFaceHelp =>
+      'For two people across a table: the screen is split, the top half turned towards the person opposite. Each half shows the conversation in its language; the detected language of each sentence decides which side gets the translation.';
+
+  @override
+  String get liveFaceBottom => 'Bottom half (language A)';
+
+  @override
+  String get liveFaceTop => 'Top half, turned (language B)';
+
+  @override
+  String get liveDubTitle => 'Spoken translation';
+
+  @override
+  String get liveDubHelp =>
+      'Speak each finished translation aloud with a downloaded text-to-speech model (Kokoro or Piper are fast enough). Sentences are spoken one after another, never overlapping.';
+
+  @override
+  String get liveDubEnable => 'Speak translations aloud';
+
+  @override
+  String get liveDubLanguage => 'Language to speak';
+
+  @override
+  String get liveDubMuteCapture => 'Mute the input while speaking';
+
+  @override
+  String get liveDubMuteCaptureHelp =>
+      'The recogniser hears silence while a translation plays, so the microphone or system audio does not pick the dub up and translate it again. Use headphones to keep listening during the dub.';
+
+  @override
+  String liveDubActive(String model) {
+    return 'Speaking translations: $model';
+  }
+
+  @override
+  String get liveSaveAudio => 'Keep the session audio in History';
+
+  @override
+  String get liveSaveAudioHelp =>
+      'Saves the captured audio (and the spoken translations) as WAV next to the History entry, about 115 MB per hour.';
+
+  @override
+  String get workspaceAudioInput => 'Play recording';
+
+  @override
+  String get workspaceAudioDub => 'Play spoken translation';
+
+  @override
   String get liveShowSource => 'Show the spoken-language transcript';
 
   @override

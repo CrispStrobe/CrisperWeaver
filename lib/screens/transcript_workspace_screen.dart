@@ -3,12 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../engines/transcription_engine.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../main.dart' show historyServiceProvider;
 import '../services/history_service.dart';
+import '../services/log_service.dart';
 import '../utils/file_utils.dart';
 import '../widgets/root_aware_back_leading.dart';
 
@@ -27,10 +29,44 @@ class _TranscriptWorkspaceScreenState
   HistoryEntry? _entry;
   bool _loading = true;
 
+  /// Player for the entry's kept audio (live sessions), created on first
+  /// use; [_playing] is the track role that is playing.
+  AudioPlayer? _player;
+  String? _playing;
+
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _player?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggleTrack(String role, String path) async {
+    final player = _player ??= AudioPlayer();
+    if (_playing == role) {
+      await player.stop();
+      if (mounted) setState(() => _playing = null);
+      return;
+    }
+    try {
+      await player.stop();
+      await player.setFilePath(path);
+      setState(() => _playing = role);
+      await player.play();
+      // play() returns once playback ends, pauses or stops.
+    } catch (e) {
+      Log.instance.w('history', 'audio track playback failed', error: e);
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
+      }
+    }
+    if (mounted && _playing == role) setState(() => _playing = null);
   }
 
   Future<void> _load() async {
@@ -113,6 +149,19 @@ class _TranscriptWorkspaceScreenState
                   onPressed: () => context.push(
                     '/edit-audio?path=${Uri.encodeQueryComponent(entry.sourcePath!)}',
                   ),
+                ),
+              for (final t in entry.audioTracks.entries)
+                OutlinedButton.icon(
+                  key: ValueKey('audio-track-${t.key}'),
+                  icon: Icon(_playing == t.key
+                      ? Icons.stop
+                      : t.key == 'dub'
+                          ? Icons.record_voice_over_outlined
+                          : Icons.play_arrow),
+                  label: Text(t.key == 'dub'
+                      ? l.workspaceAudioDub
+                      : l.workspaceAudioInput),
+                  onPressed: () => _toggleTrack(t.key, t.value),
                 ),
               OutlinedButton.icon(
                 icon: const Icon(Icons.translate),

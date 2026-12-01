@@ -293,6 +293,10 @@ every language has its own colour.
 | Routing table, display options, colours, autonyms | `lib/services/live_translate/live_translate_config.dart` |
 | Orchestration, translation queue (committed first, newest draft only, drafts off above 500 ms/sentence), save to History on stop | `lib/services/live_translate/live_translate_controller.dart` |
 | Setup page + caption board | `lib/screens/live_translate_screen.dart` (route `/live`) |
+| Spoken translation (dubbing): sequential TTS queue for one voiced target language, input muted while a clip plays, oldest sentences dropped beyond a backlog of 4 | `lib/services/live_translate/live_dubber.dart` (wired in the controller) |
+| Translation glossary: LLM prompt instruction or placeholder protect/restore, shared with the Translate screen | `lib/services/translation_glossary.dart`, `lib/widgets/glossary_editor.dart` |
+| Face-to-face layout (split board, top half turned 180°, sentences routed by detected language) | `lib/services/live_translate/face_to_face.dart`, `_faceToFace` in the screen |
+| Session audio kept with the History entry (`input` / `dub` WAV under `<history>/audio`, opt-in) | `lib/utils/streaming_wav_writer.dart`, `HistoryEntry.audioTracks` |
 | Native fullscreen | `crisperweaver/window_overlay` `setFullScreen` in `macos/Runner/MainFlutterWindow.swift`, `linux/runner/my_application.cc`, `windows/runner/flutter_window.cpp`; `lib/utils/window_fullscreen.dart` |
 
 **Engine pin.** CrispASR `d5dabb81` (main after v0.8.41, incl. #493 and the
@@ -316,6 +320,7 @@ the talk fixture is `tools/make_live_talk_fixture.sh`.
 | Index-Echo 2B q8 | session on `paraformer_zh.wav`; live worker path `index_echo_live_test.dart` | correct zh transcript + English per cue; ~44× slower than real time on this CPU |
 | Microphone | Linux release build, private PulseAudio null sink as the default source, talk played into it | `parecord` captures, sentences commit and translate on the board |
 | System audio | `system_audio_live_test.dart` against the same server | 32.7 s captured, transcript complete |
+| Dubbing, glossary, face-to-face, session audio (2026-12-01) | unit + widget tests (`live_dubber_test`, `translation_glossary_test`, `face_to_face_test`, `streaming_wav_writer_test`, screen test); **not yet run against a real TTS model, speaker and microphone**, and placeholder survival through M2M-100 / Opus-MT is unmeasured | unit tests pass; device check open |
 | Fullscreen, layouts, stop | Linux build under Xvfb + openbox | `_NET_WM_STATE_FULLSCREEN` on F, restored on Esc; columns on L; stop saves the session to History with a snackbar link |
 
 **Bugs the verification found and fixed** (each would have shipped otherwise):

@@ -4225,6 +4225,91 @@ class AppLocalizationsDe extends AppLocalizations {
   String get liveLayoutColumns => 'Spalten';
 
   @override
+  String get glossaryTitle => 'Übersetzungsglossar';
+
+  @override
+  String glossaryButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Glossar ($count Begriffe)',
+      one: 'Glossar (1 Begriff)',
+      zero: 'Glossar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glossaryHelp =>
+      'Begriffe, die immer gleich übersetzt werden sollen. Übersetzungs-LLMs bekommen die Paare als Vorgabe, andere Übersetzer erhalten den Begriff nach der Übersetzung eingesetzt. Sprachcodes leer lassen, damit ein Paar in jeder Richtung gilt.';
+
+  @override
+  String get glossarySource => 'Ausgangsbegriff';
+
+  @override
+  String get glossaryTarget => 'Übersetzung';
+
+  @override
+  String get glossaryFrom => 'von';
+
+  @override
+  String get glossaryTo => 'nach';
+
+  @override
+  String get glossaryAdd => 'Begriff hinzufügen';
+
+  @override
+  String get liveLayoutFaceToFace => 'Gegenüber';
+
+  @override
+  String get liveFaceToFaceHelp =>
+      'Für zwei Personen an einem Tisch: Der Bildschirm wird geteilt, die obere Hälfte ist zur Person gegenüber gedreht. Jede Hälfte zeigt das Gespräch in ihrer Sprache; die erkannte Sprache jedes Satzes entscheidet, welche Seite die Übersetzung bekommt.';
+
+  @override
+  String get liveFaceBottom => 'Untere Hälfte (Sprache A)';
+
+  @override
+  String get liveFaceTop => 'Obere Hälfte, gedreht (Sprache B)';
+
+  @override
+  String get liveDubTitle => 'Gesprochene Übersetzung';
+
+  @override
+  String get liveDubHelp =>
+      'Jede fertige Übersetzung mit einem heruntergeladenen Sprachsynthese-Modell vorlesen (Kokoro oder Piper sind schnell genug). Die Sätze werden nacheinander gesprochen, nie überlappend.';
+
+  @override
+  String get liveDubEnable => 'Übersetzungen vorlesen';
+
+  @override
+  String get liveDubLanguage => 'Gesprochene Sprache';
+
+  @override
+  String get liveDubMuteCapture => 'Eingang während der Ausgabe stummschalten';
+
+  @override
+  String get liveDubMuteCaptureHelp =>
+      'Während eine Übersetzung abgespielt wird, hört die Erkennung Stille, damit Mikrofon oder Systemaudio die Ausgabe nicht erneut aufnehmen und übersetzen. Mit Kopfhörern läuft die Aufnahme ungestört weiter.';
+
+  @override
+  String liveDubActive(String model) {
+    return 'Übersetzungen werden gesprochen: $model';
+  }
+
+  @override
+  String get liveSaveAudio => 'Sitzungsaudio im Verlauf behalten';
+
+  @override
+  String get liveSaveAudioHelp =>
+      'Speichert das aufgenommene Audio (und die gesprochenen Übersetzungen) als WAV beim Verlaufseintrag, etwa 115 MB pro Stunde.';
+
+  @override
+  String get workspaceAudioInput => 'Aufnahme abspielen';
+
+  @override
+  String get workspaceAudioDub => 'Gesprochene Übersetzung abspielen';
+
+  @override
   String get liveShowSource => 'Transkript der gesprochenen Sprache zeigen';
 
   @override

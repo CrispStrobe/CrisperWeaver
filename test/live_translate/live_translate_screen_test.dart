@@ -178,4 +178,50 @@ void main() {
     expect(find.text('No recogniser downloaded'), findsOneWidget);
     expect(find.text('Translation paths'), findsOneWidget);
   });
+
+  testWidgets('face to face: each half reads its language, top one turned',
+      (tester) async {
+    final state = LiveTranslateState(
+      status: LiveStatus.running,
+      startedAt: DateTime.now(),
+      units: [
+        _unit(0, 'de', 'Guten Tag.', {'en': 'Good day.'}),
+        _unit(1, 'en', 'How are you?', {'de': 'Wie geht es dir?'}),
+      ],
+    );
+    await _pump(tester, state, prefs: {
+      'live_translate_config_v1': '{"routes":{"de":["en"],"en":["de"]},'
+          '"layout":"faceToFace","faceA":"de","faceB":"en"}',
+    });
+    final top = find.byKey(const ValueKey('face-top'));
+    final bottom = find.byKey(const ValueKey('face-bottom'));
+    expect(tester.widget<RotatedBox>(top).quarterTurns, 2);
+    // Bottom half (German): own words plus the English speaker translated.
+    expect(find.descendant(of: bottom, matching: find.text('Guten Tag.')),
+        findsOneWidget);
+    expect(
+        find.descendant(of: bottom, matching: find.text('Wie geht es dir?')),
+        findsOneWidget);
+    expect(find.descendant(of: bottom, matching: find.text('Good day.')),
+        findsNothing);
+    // Top half (English).
+    expect(find.descendant(of: top, matching: find.text('Good day.')),
+        findsOneWidget);
+    expect(find.descendant(of: top, matching: find.text('How are you?')),
+        findsOneWidget);
+  });
+
+  testWidgets('spoken translation and glossary appear in the setup',
+      (tester) async {
+    await _pump(tester, const LiveTranslateState());
+    final dub = find.byKey(const ValueKey('live-dub'));
+    await tester.scrollUntilVisible(dub, 400);
+    await tester.ensureVisible(dub);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(dub).value, isFalse);
+    expect(find.byKey(const ValueKey('live-save-audio')), findsOneWidget);
+    final glossary = find.byKey(const ValueKey('glossary-button'));
+    await tester.scrollUntilVisible(glossary, -400);
+    expect(glossary, findsOneWidget);
+  });
 }

@@ -4061,6 +4061,90 @@ class AppLocalizationsZh extends AppLocalizations {
   String get liveLayoutColumns => '分栏';
 
   @override
+  String get glossaryTitle => '翻译术语表';
+
+  @override
+  String glossaryButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '术语表（$count 个术语）',
+      zero: '术语表',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glossaryHelp =>
+      '必须始终以同样方式翻译的术语。翻译大模型会收到这些词对作为指令；其他翻译器在翻译后替换为指定译法。语言代码留空即对所有方向生效。';
+
+  @override
+  String get glossarySource => '源术语';
+
+  @override
+  String get glossaryTarget => '译法';
+
+  @override
+  String get glossaryFrom => '从';
+
+  @override
+  String get glossaryTo => '到';
+
+  @override
+  String get glossaryAdd => '添加术语';
+
+  @override
+  String get liveLayoutFaceToFace => '面对面';
+
+  @override
+  String get liveFaceToFaceHelp =>
+      '适合隔桌而坐的两个人：屏幕一分为二，上半部分旋转朝向对面的人。每一半以其语言显示对话；每句话识别出的语言决定哪一侧显示译文。';
+
+  @override
+  String get liveFaceBottom => '下半部分（语言 A）';
+
+  @override
+  String get liveFaceTop => '上半部分，已旋转（语言 B）';
+
+  @override
+  String get liveDubTitle => '语音翻译';
+
+  @override
+  String get liveDubHelp =>
+      '用已下载的语音合成模型朗读每句完成的译文（Kokoro 或 Piper 速度足够）。句子依次朗读，不会重叠。';
+
+  @override
+  String get liveDubEnable => '朗读译文';
+
+  @override
+  String get liveDubLanguage => '朗读语言';
+
+  @override
+  String get liveDubMuteCapture => '朗读时静音输入';
+
+  @override
+  String get liveDubMuteCaptureHelp =>
+      '播放译文时识别器只收到静音，避免麦克风或系统音频再次录入并翻译朗读内容。使用耳机可在朗读期间继续收听。';
+
+  @override
+  String liveDubActive(String model) {
+    return '正在朗读译文：$model';
+  }
+
+  @override
+  String get liveSaveAudio => '在历史记录中保留会话音频';
+
+  @override
+  String get liveSaveAudioHelp =>
+      '将采集的音频（及朗读的译文）以 WAV 格式保存在历史记录条目旁，每小时约 115 MB。';
+
+  @override
+  String get workspaceAudioInput => '播放录音';
+
+  @override
+  String get workspaceAudioDub => '播放语音翻译';
+
+  @override
   String get liveShowSource => '显示说话语言的转写';
 
   @override

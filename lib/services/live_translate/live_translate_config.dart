@@ -32,6 +32,11 @@ enum LiveLayout {
   /// One column per language, sentences aligned across columns — the
   /// conference-screen layout.
   columns,
+
+  /// Two people across a table: the screen split in two, the top half
+  /// turned 180° for the person opposite. Each half shows the
+  /// conversation in one of [LiveTranslateConfig.faceA] / [faceB].
+  faceToFace,
 }
 
 enum LiveAudioSource { microphone, systemAudio }
@@ -67,6 +72,12 @@ class LiveTranslateConfig {
     this.darkBackground = true,
     this.hiddenLanguages = const {},
     this.finalSilenceMs = 800,
+    this.dubEnabled = false,
+    this.dubLanguage = '',
+    this.dubPauseCapture = true,
+    this.saveSessionAudio = false,
+    this.faceA = '',
+    this.faceB = '',
   });
 
   final LiveLidMode lidMode;
@@ -108,6 +119,27 @@ class LiveTranslateConfig {
   /// Trailing silence that closes an utterance.
   final int finalSilenceMs;
 
+  /// Speak each finished translation aloud (live dubbing) with the app's
+  /// text-to-speech models. Off by default.
+  final bool dubEnabled;
+
+  /// The target language that is voiced; empty = the first target.
+  final String dubLanguage;
+
+  /// While a dub plays, feed silence instead of the captured audio, so
+  /// the recogniser does not transcribe the dub coming back through the
+  /// microphone (or the system-audio loopback).
+  final bool dubPauseCapture;
+
+  /// Keep the session's captured audio (and the dub track) as WAV files
+  /// next to its History entry. Costs ~115 MB per hour; off by default.
+  final bool saveSessionAudio;
+
+  /// The two languages of the face-to-face layout (bottom half = A,
+  /// top half = B); empty = the first two spoken languages.
+  final String faceA;
+  final String faceB;
+
   static const minFont = 16.0;
   static const maxFont = 120.0;
 
@@ -146,6 +178,40 @@ class LiveTranslateConfig {
     return out;
   }
 
+  /// Every translation target of the routing table, in display order.
+  List<String> get allTargets {
+    final out = <String>[];
+    final srcs = lidMode == LiveLidMode.fixed ? [fixedSource] : routes.keys;
+    for (final s in srcs) {
+      for (final t in targetsFor(s)) {
+        if (!out.contains(t)) out.add(t);
+      }
+    }
+    if (lidMode != LiveLidMode.fixed) {
+      for (final t in defaultTargets) {
+        if (!out.contains(t)) out.add(t);
+      }
+    }
+    return out;
+  }
+
+  /// The language the dub speaks, or null when nothing is translated.
+  String? get effectiveDubLanguage {
+    final t = allTargets;
+    if (t.isEmpty) return null;
+    return t.contains(dubLanguage) ? dubLanguage : t.first;
+  }
+
+  /// The face-to-face pair (bottom, top) after filling in defaults.
+  (String, String) get facePair {
+    final langs = displayLanguages;
+    final a = faceA.isNotEmpty ? faceA : (langs.firstOrNull ?? 'en');
+    final b = faceB.isNotEmpty && faceB != a
+        ? faceB
+        : langs.firstWhere((x) => x != a, orElse: () => a == 'en' ? 'de' : 'en');
+    return (a, b);
+  }
+
   bool get needsTranslator => lidMode == LiveLidMode.fixed
       ? targetsFor(fixedSource).isNotEmpty
       : routes.values.any((v) => v.isNotEmpty) || defaultTargets.isNotEmpty;
@@ -172,6 +238,12 @@ class LiveTranslateConfig {
     bool? darkBackground,
     Set<String>? hiddenLanguages,
     int? finalSilenceMs,
+    bool? dubEnabled,
+    String? dubLanguage,
+    bool? dubPauseCapture,
+    bool? saveSessionAudio,
+    String? faceA,
+    String? faceB,
   }) =>
       LiveTranslateConfig(
         lidMode: lidMode ?? this.lidMode,
@@ -194,6 +266,12 @@ class LiveTranslateConfig {
         darkBackground: darkBackground ?? this.darkBackground,
         hiddenLanguages: hiddenLanguages ?? this.hiddenLanguages,
         finalSilenceMs: finalSilenceMs ?? this.finalSilenceMs,
+        dubEnabled: dubEnabled ?? this.dubEnabled,
+        dubLanguage: dubLanguage ?? this.dubLanguage,
+        dubPauseCapture: dubPauseCapture ?? this.dubPauseCapture,
+        saveSessionAudio: saveSessionAudio ?? this.saveSessionAudio,
+        faceA: faceA ?? this.faceA,
+        faceB: faceB ?? this.faceB,
       );
 
   Map<String, Object?> toJson() => {
@@ -214,6 +292,12 @@ class LiveTranslateConfig {
         'darkBackground': darkBackground,
         'hiddenLanguages': hiddenLanguages.toList(),
         'finalSilenceMs': finalSilenceMs,
+        'dubEnabled': dubEnabled,
+        'dubLanguage': dubLanguage,
+        'dubPauseCapture': dubPauseCapture,
+        'saveSessionAudio': saveSessionAudio,
+        'faceA': faceA,
+        'faceB': faceB,
       };
 
   /// Lenient: unknown or malformed fields fall back to the defaults, so a
@@ -256,6 +340,14 @@ class LiveTranslateConfig {
       hiddenLanguages:
           strList(j['hiddenLanguages'], const []).toSet(),
       finalSilenceMs: (j['finalSilenceMs'] as num?)?.toInt() ?? d.finalSilenceMs,
+      dubEnabled: j['dubEnabled'] is bool ? j['dubEnabled'] as bool : false,
+      dubLanguage: j['dubLanguage'] is String ? j['dubLanguage'] as String : '',
+      dubPauseCapture:
+          j['dubPauseCapture'] is bool ? j['dubPauseCapture'] as bool : true,
+      saveSessionAudio:
+          j['saveSessionAudio'] is bool ? j['saveSessionAudio'] as bool : false,
+      faceA: j['faceA'] is String ? j['faceA'] as String : '',
+      faceB: j['faceB'] is String ? j['faceB'] as String : '',
     );
   }
 

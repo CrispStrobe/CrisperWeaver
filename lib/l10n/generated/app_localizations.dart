@@ -7066,6 +7066,144 @@ abstract class AppLocalizations {
   /// **'Columns'**
   String get liveLayoutColumns;
 
+  /// No description provided for @glossaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation glossary'**
+  String get glossaryTitle;
+
+  /// No description provided for @glossaryButton.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Glossary} =1{Glossary (1 term)} other{Glossary ({count} terms)}}'**
+  String glossaryButton(int count);
+
+  /// No description provided for @glossaryHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms that must always be translated the same way. Translation LLMs are told the pairs; other translators get the term swapped in after translation. Leave the language codes empty to apply a pair in every direction.'**
+  String get glossaryHelp;
+
+  /// No description provided for @glossarySource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source term'**
+  String get glossarySource;
+
+  /// No description provided for @glossaryTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get glossaryTarget;
+
+  /// No description provided for @glossaryFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'from'**
+  String get glossaryFrom;
+
+  /// No description provided for @glossaryTo.
+  ///
+  /// In en, this message translates to:
+  /// **'to'**
+  String get glossaryTo;
+
+  /// No description provided for @glossaryAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add term'**
+  String get glossaryAdd;
+
+  /// No description provided for @liveLayoutFaceToFace.
+  ///
+  /// In en, this message translates to:
+  /// **'Face to face'**
+  String get liveLayoutFaceToFace;
+
+  /// No description provided for @liveFaceToFaceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For two people across a table: the screen is split, the top half turned towards the person opposite. Each half shows the conversation in its language; the detected language of each sentence decides which side gets the translation.'**
+  String get liveFaceToFaceHelp;
+
+  /// No description provided for @liveFaceBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom half (language A)'**
+  String get liveFaceBottom;
+
+  /// No description provided for @liveFaceTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top half, turned (language B)'**
+  String get liveFaceTop;
+
+  /// No description provided for @liveDubTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken translation'**
+  String get liveDubTitle;
+
+  /// No description provided for @liveDubHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak each finished translation aloud with a downloaded text-to-speech model (Kokoro or Piper are fast enough). Sentences are spoken one after another, never overlapping.'**
+  String get liveDubHelp;
+
+  /// No description provided for @liveDubEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak translations aloud'**
+  String get liveDubEnable;
+
+  /// No description provided for @liveDubLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language to speak'**
+  String get liveDubLanguage;
+
+  /// No description provided for @liveDubMuteCapture.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute the input while speaking'**
+  String get liveDubMuteCapture;
+
+  /// No description provided for @liveDubMuteCaptureHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The recogniser hears silence while a translation plays, so the microphone or system audio does not pick the dub up and translate it again. Use headphones to keep listening during the dub.'**
+  String get liveDubMuteCaptureHelp;
+
+  /// No description provided for @liveDubActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaking translations: {model}'**
+  String liveDubActive(String model);
+
+  /// No description provided for @liveSaveAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the session audio in History'**
+  String get liveSaveAudio;
+
+  /// No description provided for @liveSaveAudioHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves the captured audio (and the spoken translations) as WAV next to the History entry, about 115 MB per hour.'**
+  String get liveSaveAudioHelp;
+
+  /// No description provided for @workspaceAudioInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Play recording'**
+  String get workspaceAudioInput;
+
+  /// No description provided for @workspaceAudioDub.
+  ///
+  /// In en, this message translates to:
+  /// **'Play spoken translation'**
+  String get workspaceAudioDub;
+
   /// No description provided for @liveShowSource.
   ///
   /// In en, this message translates to:

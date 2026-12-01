@@ -2664,6 +2664,43 @@
   "liveFontSize": "Text size",
   "liveLayoutStacked": "Stacked",
   "liveLayoutColumns": "Columns",
+  "glossaryTitle": "Translation glossary",
+  "glossaryButton": "{count, plural, =0{Glossary} =1{Glossary (1 term)} other{Glossary ({count} terms)}}",
+  "@glossaryButton": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "glossaryHelp": "Terms that must always be translated the same way. Translation LLMs are told the pairs; other translators get the term swapped in after translation. Leave the language codes empty to apply a pair in every direction.",
+  "glossarySource": "Source term",
+  "glossaryTarget": "Translation",
+  "glossaryFrom": "from",
+  "glossaryTo": "to",
+  "glossaryAdd": "Add term",
+  "liveLayoutFaceToFace": "Face to face",
+  "liveFaceToFaceHelp": "For two people across a table: the screen is split, the top half turned towards the person opposite. Each half shows the conversation in its language; the detected language of each sentence decides which side gets the translation.",
+  "liveFaceBottom": "Bottom half (language A)",
+  "liveFaceTop": "Top half, turned (language B)",
+  "liveDubTitle": "Spoken translation",
+  "liveDubHelp": "Speak each finished translation aloud with a downloaded text-to-speech model (Kokoro or Piper are fast enough). Sentences are spoken one after another, never overlapping.",
+  "liveDubEnable": "Speak translations aloud",
+  "liveDubLanguage": "Language to speak",
+  "liveDubMuteCapture": "Mute the input while speaking",
+  "liveDubMuteCaptureHelp": "The recogniser hears silence while a translation plays, so the microphone or system audio does not pick the dub up and translate it again. Use headphones to keep listening during the dub.",
+  "liveDubActive": "Speaking translations: {model}",
+  "@liveDubActive": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "liveSaveAudio": "Keep the session audio in History",
+  "liveSaveAudioHelp": "Saves the captured audio (and the spoken translations) as WAV next to the History entry, about 115 MB per hour.",
+  "workspaceAudioInput": "Play recording",
+  "workspaceAudioDub": "Play spoken translation",
   "liveShowSource": "Show the spoken-language transcript",
   "liveShowDrafts": "Show the sentence in progress",
   "liveDarkBackground": "Dark background",

@@ -15,6 +15,7 @@ import '../services/model_service.dart';
 import '../services/settings_service.dart';
 import '../services/text_translation_service.dart';
 import '../utils/ai_text_disclosure.dart';
+import '../widgets/glossary_editor.dart';
 import '../widgets/root_aware_back_leading.dart';
 
 /// Text-to-text translation via CrispASR's `crispasr_session_translate_text`.
@@ -99,6 +100,7 @@ class _TranslateScreenState extends ConsumerState<TranslateScreen> {
         srcLang: s.srcLang,
         tgtLang: s.tgtLang,
         maxTokens: s.maxTokens,
+        glossary: ref.read(settingsServiceProvider).translationGlossary,
       );
       if (!mounted) return;
       _outputController.text = out;
@@ -211,6 +213,7 @@ class _TranslateScreenState extends ConsumerState<TranslateScreen> {
         // pop and so no back button; fall back to a home button.
         leading: rootAwareBackLeading(context),
         title: Text(l.translateTitle),
+        actions: const [GlossaryButton(compact: true)],
       ),
       body: s.loading
           ? const Center(child: CircularProgressIndicator())

@@ -52,6 +52,11 @@ class HistoryEntry {
   /// saved before this feature was added.
   final List<double>? audioEmbedding;
 
+  /// Audio files kept with the entry, by role: `input` (what a live
+  /// session captured) and `dub` (the spoken translations). Paths live
+  /// under [HistoryService.audioDirectory]; absent on older entries.
+  final Map<String, String> audioTracks;
+
   const HistoryEntry({
     required this.id,
     required this.createdAt,
@@ -67,6 +72,7 @@ class HistoryEntry {
     this.audioFingerprint,
     this.segmentEmbeddings,
     this.audioEmbedding,
+    this.audioTracks = const {},
   });
 
   String get title {
@@ -97,6 +103,7 @@ class HistoryEntry {
           ),
         if (audioEmbedding != null && audioEmbedding!.isNotEmpty)
           'audioEmbedding': audioEmbedding,
+        if (audioTracks.isNotEmpty) 'audioTracks': audioTracks,
         'segments': segments.map((s) {
           final md = _jsonSafe(s.metadata);
           return {
@@ -158,6 +165,10 @@ class HistoryEntry {
         audioFingerprint: j['audioFingerprint'] as String?,
         segmentEmbeddings: _parseSegmentEmbeddings(j['segmentEmbeddings']),
         audioEmbedding: _parseAudioEmbedding(j['audioEmbedding']),
+        audioTracks: {
+          for (final e in ((j['audioTracks'] as Map?) ?? const {}).entries)
+            if (e.value is String) e.key.toString(): e.value as String,
+        },
         segments: ((j['segments'] as List?) ?? const [])
             .cast<Map<String, dynamic>>()
             .map((m) => TranscriptionSegment(
@@ -230,6 +241,7 @@ class HistoryEntry {
       audioFingerprint: audioFingerprint,
       segmentEmbeddings: embeddings,
       audioEmbedding: audioEmbedding,
+      audioTracks: audioTracks,
     );
   }
 
@@ -250,6 +262,7 @@ class HistoryEntry {
       audioFingerprint: audioFingerprint,
       segmentEmbeddings: segmentEmbeddings,
       audioEmbedding: audioEmb,
+      audioTracks: audioTracks,
     );
   }
 
@@ -277,6 +290,7 @@ class HistoryEntry {
         audioFingerprint: audioFingerprint,
         segmentEmbeddings: segmentEmbeddings,
         audioEmbedding: audioEmbedding,
+        audioTracks: audioTracks,
       );
 }
 
@@ -305,6 +319,32 @@ class HistoryService {
     if (!await dir.exists()) await dir.create(recursive: true);
     _dir = dir;
     return dir;
+  }
+
+  /// Where audio kept with entries lives (`<history>/audio`), created on
+  /// first use. Inside the history folder, so it moves, backs up and is
+  /// cleared together with the entries.
+  Future<Directory> audioDirectory() async {
+    final dir = Directory(p.join((await _ensureDir()).path, 'audio'));
+    if (!await dir.exists()) await dir.create(recursive: true);
+    return dir;
+  }
+
+  /// Delete [entry]'s kept audio — only files inside [audioDirectory],
+  /// never a user's own source file.
+  Future<void> _deleteAudioTracks(HistoryEntry? entry) async {
+    if (entry == null || entry.audioTracks.isEmpty) return;
+    final root = (await audioDirectory()).path;
+    for (final path in entry.audioTracks.values) {
+      if (!p.isWithin(root, path)) continue;
+      try {
+        final f = File(path);
+        if (await f.exists()) await f.delete();
+      } catch (e) {
+        Log.instance.w('history', 'audio track delete failed',
+            fields: {'err': e.toString()});
+      }
+    }
   }
 
   /// §5.25.7 — load a single entry by id for comparison/review.
@@ -369,6 +409,7 @@ class HistoryService {
     String? audioFingerprint,
     CrispEmbed? embedder,
     Float32List? audioData,
+    Map<String, String> audioTracks = const {},
   }) async {
     final dir = plat.isWeb ? null : await _ensureDir();
     // §5.25.11 — Compute file fingerprint if a source path is provided
@@ -404,6 +445,7 @@ class HistoryService {
       audioFingerprint: fp,
       segmentEmbeddings: embeddings,
       audioEmbedding: audioEmb,
+      audioTracks: audioTracks,
     );
     if (plat.isWeb) {
       await BrowserSpeechClient.history('put',
@@ -453,7 +495,10 @@ class HistoryService {
     }
     final dir = await _ensureDir();
     final file = File(p.join(dir.path, '$id.json'));
-    if (await file.exists()) await file.delete();
+    if (await file.exists()) {
+      await _deleteAudioTracks(await loadEntry(id));
+      await file.delete();
+    }
   }
 
   Future<void> clear() async {
@@ -466,6 +511,8 @@ class HistoryService {
       await for (final ent in dir.list()) {
         if (ent is File) await ent.delete();
       }
+      final audio = Directory(p.join(dir.path, 'audio'));
+      if (await audio.exists()) await audio.delete(recursive: true);
     }
   }
 
