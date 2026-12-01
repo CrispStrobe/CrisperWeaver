@@ -114,12 +114,20 @@ class TextTranslationService {
         tgtLang,
         maxTokens: maxTokens,
       );
-      final out = raw == null || protected.isEmpty
+      var out = raw == null || protected.isEmpty
           ? raw
           : protected.restore(raw);
       if (raw != null && !protected.isEmpty && protected.missing(raw) > 0) {
-        Log.instance.w('translate', 'glossary placeholder lost',
+        // A mangled placeholder would leak into the output; retranslate
+        // the plain text and give up on forcing the terms for this call.
+        Log.instance.w('translate', 'glossary placeholder lost; unforced retry',
             fields: {'missing': protected.missing(raw)});
+        out = _session!.translateText(
+          text,
+          srcLang,
+          tgtLang,
+          maxTokens: maxTokens,
+        );
       }
       if (out == null) {
         throw const TextTranslationException(

@@ -152,7 +152,11 @@ Future<String> translateWithGlossary(
   }
   final p = glossary.protect(text, src, tgt);
   if (p.isEmpty) return translate(text, src, tgt);
-  return p.restore(await translate(p.text, src, tgt));
+  final raw = await translate(p.text, src, tgt);
+  // A placeholder the model mangled would surface as garbage on the
+  // board; an unforced translation of the plain text is the better line.
+  if (p.missing(raw) > 0) return translate(text, src, tgt);
+  return p.restore(raw);
 }
 
 abstract class _Translator {

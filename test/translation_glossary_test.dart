@@ -116,6 +116,24 @@ void main() {
       expect(seen, 'the board');
       expect(instr, contains('"board" → "Vorstand"'));
     });
+
+    test('a mangled placeholder falls back to an unforced translation',
+        () async {
+      final seen = <String>[];
+      final out = await translateWithGlossary(
+        (text, src, tgt, {String instruction = ''}) async {
+          seen.add(text);
+          return text.contains('ZXG') ? 'Der ZXG 0 Q' : 'Das Brett';
+        },
+        'the board',
+        'en',
+        'de',
+        g,
+        acceptsInstructions: false,
+      );
+      expect(seen, ['the ZXG0QZ', 'the board']);
+      expect(out, 'Das Brett');
+    });
   });
 
   test('prompt without instruction is unchanged; with one adds a line', () {
