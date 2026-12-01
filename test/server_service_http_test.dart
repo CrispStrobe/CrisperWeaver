@@ -34,6 +34,7 @@ import 'package:crisper_weaver/services/punc_service.dart';
 import 'package:crisper_weaver/services/server_service.dart';
 import 'package:crisper_weaver/services/text_translation_service.dart';
 import 'package:crisper_weaver/services/transcription_service.dart';
+import 'package:crisper_weaver/services/translation_glossary.dart';
 import 'package:crisper_weaver/services/tts_service.dart';
 import 'package:crisper_weaver/services/vad_service.dart';
 import 'package:flutter/services.dart';
@@ -296,6 +297,7 @@ class _FakeTranslationService implements TextTranslationService {
     required String srcLang,
     required String tgtLang,
     int maxTokens = 0,
+    TranslationGlossary glossary = TranslationGlossary.empty,
   }) async {
     lastModel = modelName;
     lastSrc = srcLang;

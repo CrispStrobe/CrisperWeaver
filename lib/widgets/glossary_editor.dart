@@ -101,8 +101,9 @@ class _GlossaryEditorDialogState extends State<GlossaryEditorDialog> {
   @override
   void initState() {
     super.initState();
-    if (_rows.isEmpty)
+    if (_rows.isEmpty) {
       _rows.add(_Row(const GlossaryTerm(source: '', target: '')));
+    }
   }
 
   @override
