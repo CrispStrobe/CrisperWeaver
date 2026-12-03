@@ -187,4 +187,73 @@ void main() {
       expect((await svc.list()), isEmpty);
     });
   });
+
+  group('HistoryService session audio', () {
+    Future<File> keptAudio(String name) async {
+      final f = File(p.join((await svc.audioDirectory()).path, name));
+      await f.writeAsBytes(const [0, 1, 2, 3]);
+      return f;
+    }
+
+    test('audioDirectory lives inside the history folder', () async {
+      final dir = await svc.audioDirectory();
+      expect(await dir.exists(), isTrue);
+      expect(p.isWithin(tmp.path, dir.path), isTrue);
+    });
+
+    test('audio tracks round-trip through save and loadEntry', () async {
+      final input = await keptAudio('s1-input.wav');
+      final dub = await keptAudio('s1-dub.wav');
+      final saved = await svc.save(
+        engineId: 'crispasr',
+        segments: segs,
+        audioTracks: {'input': input.path, 'dub': dub.path},
+      );
+      final loaded = await svc.loadEntry(saved.id);
+      expect(loaded!.audioTracks, {'input': input.path, 'dub': dub.path});
+    });
+
+    test('older entries without audio load with no tracks', () async {
+      final saved = await svc.save(engineId: 'mock', segments: segs);
+      final f = File(p.join(tmp.path, '${saved.id}.json'));
+      final json = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+      expect(json.containsKey('audioTracks'), isFalse);
+      expect((await svc.loadEntry(saved.id))!.audioTracks, isEmpty);
+    });
+
+    test('delete removes kept audio but never a file outside it', () async {
+      final kept = await keptAudio('s2-input.wav');
+      final own = File(p.join(tmp.path, 'users-own-recording.wav'));
+      await own.writeAsBytes(const [9, 9]);
+      final saved = await svc.save(
+        engineId: 'crispasr',
+        segments: segs,
+        audioTracks: {'input': kept.path, 'source': own.path},
+      );
+
+      await svc.delete(saved.id);
+
+      expect(await kept.exists(), isFalse);
+      expect(await own.exists(), isTrue,
+          reason: 'only files under audioDirectory() belong to History');
+      expect(await svc.loadEntry(saved.id), isNull);
+    });
+
+    test('delete tolerates a kept file that is already gone', () async {
+      final kept = await keptAudio('s3-dub.wav');
+      final saved = await svc.save(
+          engineId: 'crispasr', segments: segs, audioTracks: {'dub': kept.path});
+      await kept.delete();
+      await svc.delete(saved.id);
+      expect(await svc.loadEntry(saved.id), isNull);
+    });
+
+    test('clear removes the audio folder with the entries', () async {
+      await keptAudio('s4-input.wav');
+      await svc.save(engineId: 'mock', segments: segs);
+      await svc.clear();
+      expect(await Directory(p.join(tmp.path, 'audio')).exists(), isFalse);
+      expect(await svc.list(), isEmpty);
+    });
+  });
 }
