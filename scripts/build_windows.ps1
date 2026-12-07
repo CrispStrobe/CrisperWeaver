@@ -82,7 +82,7 @@ if ($RebuildCmake -or -not (Test-Path $cacheFile)) {
 # ---------------------------------------------------------------------------
 $backendTargets = @(
     # ASR
-    "parakeet","canary","canary_ctc","qwen3_asr","cohere","granite_speech","granite_nle",
+    "parakeet","canary","canary_ctc","qwen3_asr","cohere","cohere_v2","granite_speech","granite_nle",
     "voxtral","voxtral4b","wav2vec2-ggml","glm-asr","kyutai-stt","firered-asr",
     "funasr","paraformer","sensevoice","omniasr",
     "moonshine","moonshine_streaming","gemma4_e2b","mimo_tokenizer","mimo_asr","vibevoice",

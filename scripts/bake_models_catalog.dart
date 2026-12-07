@@ -123,6 +123,20 @@ const _repos = <RepoSpec>[
     description: 'Cohere high-accuracy ASR',
   ),
   RepoSpec(
+    backend: 'cohere_v2',
+    repoId: 'cstr/cohere-transcribe-2.0-GGUF',
+    baseName: 'cohere-transcribe-2',
+    displayPrefix: 'Cohere Transcribe 2.0 (2B)',
+    description: 'Multilingual ASR with native word timestamps',
+  ),
+  RepoSpec(
+    backend: 'cohere_v2',
+    repoId: 'cstr/cohere-transcribe-2.0-nano-GGUF',
+    baseName: 'cohere-transcribe-2-nano',
+    displayPrefix: 'Cohere Transcribe 2.0 Nano',
+    description: 'Compact multilingual ASR with native word timestamps',
+  ),
+  RepoSpec(
     backend: 'voxtral',
     repoId: 'cstr/voxtral-mini-3b-2507-GGUF',
     baseName: 'voxtral-mini-3b-2507',

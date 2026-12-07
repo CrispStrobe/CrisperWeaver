@@ -132,7 +132,7 @@ if command -v nm >/dev/null 2>&1; then
   echo "Backends linked into libwhisper.so:"
   nm -D --defined-only "$LIBDIR/libwhisper.so" 2>/dev/null \
     | awk '{print $3}' \
-    | grep -oE '(canary(_ctc)?|cohere|parakeet|qwen3_asr|qwen3_tts|granite_speech|voxtral4?b?|wav2vec2|kokoro|orpheus|vibevoice|moonshine(_streaming)?|omniasr|firered_(asr|vad|lid)|fireredpunc|glm_asr|kyutai_stt|mimo_(asr|tokenizer)|gemma4_e2b|silero_lid|ecapa_lid|marblenet_vad|pyannote_seg)_init(_from_file|_with_params)?$' \
+    | grep -oE '(canary(_ctc)?|cohere(_v2)?|parakeet|qwen3_asr|qwen3_tts|granite_speech|voxtral4?b?|wav2vec2|kokoro|orpheus|vibevoice|moonshine(_streaming)?|omniasr|firered_(asr|vad|lid)|fireredpunc|glm_asr|kyutai_stt|mimo_(asr|tokenizer)|gemma4_e2b|silero_lid|ecapa_lid|marblenet_vad|pyannote_seg)_init(_from_file|_with_params)?$' \
     | sort -u \
     | sed -E 's/^/  /; s/_init(_from_file|_with_params)?$//' || true
 fi

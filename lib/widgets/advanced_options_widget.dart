@@ -570,6 +570,7 @@ class AdvancedOptions {
     'granite-4.1-nar',
     // Multilingual ASR — CLI accepts `-sl` and the per-call API
     // honours `language=`; pinning beats autodetect on short clips.
+    'cohere_v2',
     'parakeet',
     'parakeet-ctc',
     'mimo-asr',

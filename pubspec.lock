@@ -188,10 +188,10 @@ packages:
   crispasr:
     dependency: "direct main"
     description:
-      path: "../CrispASR/.claude/worktrees/cw-pin-tip/flutter/crispasr"
+      path: "../CrispASR/flutter/crispasr"
       relative: true
     source: path
-    version: "0.8.43"
+    version: "0.8.57"
   crispembed:
     dependency: "direct main"
     description:

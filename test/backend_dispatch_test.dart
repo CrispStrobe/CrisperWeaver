@@ -139,7 +139,7 @@ void main() {
       // Whisper is always built in.
       expect(backends, contains('whisper'),
           reason: 'libwhisper should always include the whisper backend');
-      // The 11 ASR backends we already shipped before this session.
+      // ASR backends the app relies on.
       // If the bundled libwhisper drops one, the CrisperWeaver UI
       // surfaces "Rebuild CrispASR with the X backend linked in" for
       // every model download — catch that here, fast.
@@ -149,6 +149,7 @@ void main() {
         'canary-ctc',
         'qwen3',
         'cohere',
+        'cohere_v2',
         'granite',
         'fastconformer-ctc',
         'voxtral',
@@ -425,6 +426,16 @@ void main() {
         // the current translator probe always asks en->de and the generic
         // picker assumes arbitrary pairs, which is unsafe for de->en models.
         'marian',
+
+        // Added in the v0.8.57 engine update. These need their own app
+        // integration before they can be offered in the model browser.
+        'zonos3',
+        'arktts',
+        'scnet',
+        'mini-bs-roformer',
+        'voice-isolator',
+        'meanvc2',
+        'jais-asr',
       };
 
       final catalogued = <String>{

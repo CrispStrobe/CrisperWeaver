@@ -295,6 +295,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'canary',
       'qwen3',
       'cohere',
+      'cohere_v2',
       'granite',
       'fastconformer-ctc',
       'canary-ctc',

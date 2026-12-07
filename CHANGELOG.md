@@ -3,6 +3,11 @@
 Notable user-facing changes per release. Full diff per version on
 the [GitHub releases page](https://github.com/CrispStrobe/CrisperWeaver/releases).
 
+## Unreleased
+
+- Added on-device Cohere Transcribe 2.0 and Transcribe 2.0 Nano. Both offer
+  automatic language detection and native word timestamps in 14 languages.
+
 ## [0.14.3] — 2026-10-17
 
 ### Live translation: faster, then better

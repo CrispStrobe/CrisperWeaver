@@ -57,7 +57,7 @@ env:
   # backends, Nemotron frontend masks, TTS voice-cloning arms for bt2 /
   # irodori / moss-tts-local. Dart API unchanged except
   # AlignedWord.characters (additive).
-  CRISPASR_REF: 369029c91d90a61d8346b8bbdafe426bfdde76d1
+  CRISPASR_REF: 328e046a018610c4ac0354b1cc0d6fe2a9694f8e
   CRISPEMBED_REPO: CrispStrobe/CrispEmbed
   CRISPEMBED_REF: 40e7b7dd00bb6b1505c9e6ac74bef0c97efef337
   GLINT_REPO: CrispStrobe/glint

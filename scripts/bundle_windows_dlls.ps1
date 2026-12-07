@@ -65,7 +65,7 @@ Copy-Item $whisperDll "$runnerDir\crispasr.dll" -Force
 # alongside it or LoadLibrary fails. List mirrors the BACKEND_TARGETS
 # in scripts/build_macos.sh so TTS + post-processors are covered too.
 $siblings = @(
-    "parakeet", "canary", "canary_ctc", "qwen3_asr", "cohere",
+    "parakeet", "canary", "canary_ctc", "qwen3_asr", "cohere", "cohere_v2",
     "granite_speech", "granite_nle", "voxtral", "voxtral4b",
     "wav2vec2-ggml", "glm-asr", "kyutai-stt", "firered-asr",
     "firered-vad", "marblenet-vad", "firered-lid", "omniasr",

@@ -18,7 +18,7 @@ env:
   CRISPASR_REPO: CrispStrobe/CrispASR
   # Keep in step with ci.yml / release.yml — the check is only meaningful
   # against the engine the app ships.
-  CRISPASR_REF: 369029c91d90a61d8346b8bbdafe426bfdde76d1
+  CRISPASR_REF: 328e046a018610c4ac0354b1cc0d6fe2a9694f8e
 
 jobs:
   live:

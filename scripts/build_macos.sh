@@ -152,7 +152,7 @@ echo "==> native parallelism: $JOBS job(s)"
 # listing them here ensures build errors surface early.
 BACKEND_TARGETS=(
   # ASR
-  parakeet canary canary_qwen canary_ctc lfm2_audio qwen3_asr cohere
+  parakeet canary canary_qwen canary_ctc lfm2_audio qwen3_asr cohere cohere_v2
   granite_speech granite_nle nemotron gigaam sidon mini-omni2 higgs_stt
   voxtral voxtral4b voxtral_tts wav2vec2-ggml glm-asr kyutai-stt firered-asr
   funasr paraformer sensevoice omniasr

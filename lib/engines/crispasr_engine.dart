@@ -1706,14 +1706,16 @@ class CrispASREngine implements TranscriptionEngine {
 
     // Language resolution:
     //  * user picked a concrete ISO code ("en", "de", ...) → pass through
-    //  * user picked "auto" (or left blank) and we have a multilingual
-    //    whisper model on disk → run LID, use its result
+    //  * Cohere Transcribe 2.0 resolves "auto" with its own acoustic model
+    //  * otherwise, use the app's LID when a detector is available
     //  * otherwise → null, backends fall back to their historical
     //    defaults ("en" for canary/cohere/voxtral/voxtral4b, auto for
     //    parakeet/qwen3, no hint for granite/wav2vec2/ctc)
     String? langHint;
     if (language != null && language.isNotEmpty && language != 'auto') {
       langHint = language;
+    } else if (_currentBackend == 'cohere_v2') {
+      langHint = 'auto';
     } else if (_lidService != null) {
       langHint = await _lidService!.detectIfModelAvailable(pcm);
       if (langHint != null) {
@@ -1782,6 +1784,8 @@ class CrispASREngine implements TranscriptionEngine {
     String? langHint;
     if (language != null && language.isNotEmpty && language != 'auto') {
       langHint = language;
+    } else if (_currentBackend == 'cohere_v2') {
+      langHint = 'auto';
     } else if (_lidService != null) {
       langHint = await _lidService!.detectIfModelAvailable(pcm);
       if (langHint != null) {

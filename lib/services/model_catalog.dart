@@ -6596,6 +6596,22 @@ abstract final class ModelCatalog {
       description: 'Cohere high-accuracy ASR',
       defaultLanguages: langsCohere13,
     ),
+    'cohere_v2': BackendRepo(
+      backend: 'cohere_v2',
+      repoId: 'cstr/cohere-transcribe-2.0-GGUF',
+      baseName: 'cohere-transcribe-2',
+      displayPrefix: 'Cohere Transcribe 2.0 (2B)',
+      description: 'Multilingual ASR with native word timestamps',
+      defaultLanguages: langsCohere14,
+    ),
+    'cohere_v2-nano': BackendRepo(
+      backend: 'cohere_v2',
+      repoId: 'cstr/cohere-transcribe-2.0-nano-GGUF',
+      baseName: 'cohere-transcribe-2-nano',
+      displayPrefix: 'Cohere Transcribe 2.0 Nano',
+      description: 'Compact multilingual ASR with native word timestamps',
+      defaultLanguages: langsCohere14,
+    ),
     'voxtral': BackendRepo(
       backend: 'voxtral',
       repoId: 'cstr/voxtral-mini-3b-2507-GGUF',
