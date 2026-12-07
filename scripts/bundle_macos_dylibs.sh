@@ -182,6 +182,11 @@ done
 if [[ -n "$CRISPEMBED_LIBS" ]]; then
   for lib in "$CRISPEMBED_LIBS"/libggml*.[0-9]*.dylib; do
     [[ -f "$lib" && ! -e "$FRAMEWORKS/${lib##*/}" ]] || continue
+    ggml_build="${CRISPEMBED_BUILD_DIR:-}/ggml-shared/src"
+    if [[ -n "${CRISPEMBED_BUILD_DIR:-}" && -d "$ggml_build" ]]; then
+      built="$(find "$ggml_build" -name "${lib##*/}" -print | head -1)"
+      if [[ -f "$built" ]]; then lib="$built"; fi
+    fi
     cp -L "$lib" "$FRAMEWORKS/"
   done
 fi
