@@ -147,7 +147,7 @@ echo "==> startup smoke test (before distribution signing)"
 scripts/smoke_macos_app.sh "$APP"
 
 echo "==> embedding provisioning profile"
-cp "$PROFILE" "$APP/Contents/embedded.provisionprofile"
+install -m 0644 "$PROFILE" "$APP/Contents/embedded.provisionprofile"
 
 # Refuse an expired or mismatched profile before spending minutes signing.
 PROFILE_PLIST=$(mktemp)
@@ -201,10 +201,15 @@ if [[ $PACKAGE_ONLY -eq 1 ]]; then
 fi
 
 echo "==> validating with App Store Connect"
-xcrun altool --validate-app -f "$OUT_PKG" --type macos \
+validate_status=0
+validate_output="$(xcrun altool --validate-app -f "$OUT_PKG" --type macos \
   --apple-id "$APPSTORE_APP_ID" \
-  --apiKey "$API_KEY" --apiIssuer "$API_ISSUER" || {
-    echo "!! validation failed — not uploading" >&2; exit 1; }
+  --apiKey "$API_KEY" --apiIssuer "$API_ISSUER" 2>&1)" || validate_status=$?
+printf '%s\n' "$validate_output"
+if [[ $validate_status -ne 0 ]] || grep -Eq 'VERIFY FAILED|Failed to validate package' <<< "$validate_output"; then
+  echo "!! validation failed — not uploading" >&2
+  exit 1
+fi
 
 if [[ $DO_UPLOAD -eq 1 ]]; then
   echo "==> uploading to App Store Connect"
