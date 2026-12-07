@@ -777,7 +777,9 @@ const Map<String, String> alignerModelLabels = <String, String>{
 };
 
 class AdvancedDecodingSection extends ConsumerStatefulWidget {
-  const AdvancedDecodingSection({super.key});
+  const AdvancedDecodingSection({super.key, required this.sourceLanguages});
+
+  final Map<String, String> sourceLanguages;
 
   @override
   ConsumerState<AdvancedDecodingSection> createState() =>
@@ -2366,13 +2368,15 @@ class _AdvancedDecodingSectionState
   Widget _buildSourceLanguageRow(
       BuildContext context, AdvancedOptions opts) {
     final l = AppLocalizations.of(context);
-    if (!AdvancedOptions.sourceLanguageCapableBackends
-        .contains(_activeBackend())) {
-      return const SizedBox.shrink();
-    }
+    final languages = widget.sourceLanguages;
+    if (languages.isEmpty) return const SizedBox.shrink();
+    final selected =
+        languages.containsKey(opts.sourceLanguage) ? opts.sourceLanguage : '';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: DropdownButtonFormField<String>(
+        key: ValueKey(selected),
+        isExpanded: true,
         decoration: InputDecoration(
           labelText: l.advancedSourceLanguage,
           helperText: l.advancedSourceLanguageHelper,
@@ -2382,10 +2386,11 @@ class _AdvancedDecodingSectionState
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         ),
-        initialValue: opts.sourceLanguage,
+        initialValue: selected,
         items: [
-          for (final e in _sourceLanguageOptions(context))
-            DropdownMenuItem(value: e.key, child: Text(e.value)),
+          DropdownMenuItem(value: '', child: Text(l.advancedSourceLanguageAuto)),
+          for (final entry in languages.entries)
+            DropdownMenuItem(value: entry.key, child: Text(entry.value)),
         ],
         onChanged: (v) =>
             ref.read(advancedOptionsProvider.notifier).state =
@@ -2425,26 +2430,6 @@ class _AdvancedDecodingSectionState
                 opts.copyWith(targetLanguage: v ?? ''),
       ),
     );
-  }
-
-  List<MapEntry<String, String>> _sourceLanguageOptions(
-      BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return [
-      // Empty string = "use whatever the global language dropdown
-      // says / let whisper autodetect". Pinning a source via this
-      // override is only useful when autodetect is unreliable.
-      MapEntry('', l.advancedSourceLanguageAuto),
-      MapEntry('en', l.languageEn),
-      MapEntry('de', l.languageDe),
-      MapEntry('es', l.languageEs),
-      MapEntry('fr', l.languageFr),
-      MapEntry('it', l.languageIt),
-      MapEntry('pt', l.languagePt),
-      MapEntry('zh', l.languageZh),
-      MapEntry('ja', l.languageJa),
-      MapEntry('ko', l.languageKo),
-    ];
   }
 
   List<MapEntry<String, String>> _targetLanguageOptions(

@@ -8060,6 +8060,7 @@ abstract final class ModelCatalog {
   /// the other.
   ///
   /// Resolution order:
+  ///   0. Whisper `.en` models are English-only, including quantized variants.
   ///   1. `def.languages` if non-empty.
   ///   2. Longest-prefix BackendRepo match: among repos with the
   ///      same `backend` field, pick the one whose `baseName` is
@@ -8084,6 +8085,9 @@ abstract final class ModelCatalog {
     required List<String> Function() expandAll,
   }) {
     if (def == null) return const [];
+    if (def.backend == 'whisper' && _whisperEnglishFile.hasMatch(def.fileName)) {
+      return const ['en'];
+    }
     var codes = def.languages;
     if (codes.isEmpty) {
       // Strip .gguf / .bin suffix from the filename so the prefix
@@ -8120,6 +8124,9 @@ abstract final class ModelCatalog {
     if (codes.contains('*')) return expandAll();
     return codes.toList();
   }
+
+  static final _whisperEnglishFile =
+      RegExp(r'^ggml-.+\.en(?:-[^.]+)?\.(?:bin|gguf)$');
 
   /// Best-effort mapping from CrispASR backend id → catalog [ModelKind].
   /// Falls back to ASR for unknown backends so they still show up in the

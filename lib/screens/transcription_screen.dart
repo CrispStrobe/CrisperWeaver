@@ -473,7 +473,7 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen> {
 
   /// Apply the live name / backend filters.
   List<ModelInfo> _filteredModels() {
-    return _availableModels.where((m) {
+    final filtered = _availableModels.where((m) {
       if (_backendFilter.isNotEmpty && m.backend != _backendFilter) {
         return false;
       }
@@ -482,6 +482,10 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen> {
           .toLowerCase();
       return hay.contains(_modelNameFilter);
     }).toList();
+    return [
+      ...filtered.where((m) => m.isDownloaded),
+      ...filtered.where((m) => !m.isDownloaded),
+    ];
   }
 
   Future<void> _loadModels() async {
@@ -507,6 +511,7 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen> {
                     size: '${(m.sizeBytes / 1e6).round()} MB',
                     description: m.description,
                     modelType: ModelType.whisperCpp,
+                    languages: m.supportedLanguages,
                   ))
               .toList();
         } else {
@@ -1066,6 +1071,8 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen> {
   Widget _buildAdvancedOptions() {
     Log.instance.d('ui',
         '_buildAdvancedOptions: _loadingModels=$_loadingModels, _availableModels.length=${_availableModels.length}');
+    final model = _selectedModelDefinition();
+    final codes = _languageCodesFor(model);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1105,25 +1112,15 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen> {
         // tanks RTF from ~4.5× to 0.3× per #14 — users transcribing
         // known-language audio need a way to pick the source language
         // without a slow LID pass first.
-        //
-        // Uses Autocomplete instead of a plain dropdown so a Whisper
-        // user (60 options) can type "swed" → Swedish, "中" → 中文 /
-        // Chinese, "deu" → Deutsch — without scrolling. The list also
-        // shows up unfiltered when the user just focuses the field
-        // (empty-text branch in optionsBuilder), so small per-model
-        // lists (Granite 5, Sensevoice 4) still work like a regular
-        // picker.
         Builder(
           builder: (context) {
             final l = AppLocalizations.of(context);
-            final svc = ref.read(modelServiceProvider);
-            final def =
-                _modelName.isEmpty ? null : svc.lookupDefinition(_modelName);
-            final codes = _languageCodesFor(def);
             // If the user previously picked a code the new model
             // doesn't advertise, drop back to auto so they don't
             // silently transcribe with a mismatched language.
-            if (_language != 'auto' && !codes.contains(_language)) {
+            if (codes.isNotEmpty &&
+                _language != 'auto' &&
+                !codes.contains(_language)) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted) {
                   ref
@@ -1138,101 +1135,51 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen> {
                 _LangOption(
                     code: code, displayName: _languageDisplayName(code)),
             ];
+            final selected = options.firstWhere(
+              (option) => option.code == _language,
+              orElse: () => options.first,
+            );
             return Row(
               children: [
                 Text('${l.transcribeLanguageLabel}: '),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Autocomplete<_LangOption>(
-                    // Reset the field when the model changes —
-                    // Autocomplete latches its controller's text on
-                    // first build, so without a key the picked
-                    // display name from a previous model would stick
-                    // even after the dropdown swapped to the new
-                    // codes list.
-                    key: ValueKey('lang-picker-$_modelName-$_language'),
-                    initialValue: TextEditingValue(
-                      text: options
-                          .firstWhere(
-                            (o) => o.code == _language,
-                            orElse: () => options.first,
-                          )
-                          .displayName,
-                    ),
-                    displayStringForOption: (o) => o.displayName,
-                    optionsBuilder: (textValue) {
-                      final q = textValue.text.trim().toLowerCase();
-                      if (q.isEmpty) return options;
-                      return options
-                          .where((o) => o.matches(q))
-                          .toList(growable: false);
-                    },
-                    onSelected: (o) => ref
-                        .read(transcriptionScreenProvider.notifier)
-                        .setLanguage(o.code),
-                    fieldViewBuilder:
-                        (context, controller, focusNode, onSubmit) {
-                      return TextField(
-                        controller: controller,
-                        focusNode: focusNode,
-                        decoration: const InputDecoration(
-                          border: OutlineInputBorder(),
-                          contentPadding:
-                              EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          suffixIcon: Icon(Icons.arrow_drop_down),
-                        ),
-                        onSubmitted: (_) => onSubmit(),
-                        onTap: () {
-                          // Re-open the dropdown on tap even when the
-                          // field already has focus + content — without
-                          // this Autocomplete only re-shows options
-                          // after a text edit, which is surprising
-                          // when the user just wants to switch picks.
-                          if (controller.text.isNotEmpty) {
-                            controller.selection = TextSelection(
-                              baseOffset: 0,
-                              extentOffset: controller.text.length,
-                            );
-                          }
-                        },
-                      );
-                    },
-                    optionsViewBuilder: (context, onSelected, list) {
-                      // Capped to ~10 visible rows so a 60-item list
-                      // doesn't swallow the screen; scroll inside.
-                      return Align(
-                        alignment: Alignment.topLeft,
-                        child: Material(
-                          elevation: 4,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              maxHeight: 320,
-                              maxWidth: 480,
-                            ),
-                            child: ListView.builder(
-                              padding: EdgeInsets.zero,
-                              shrinkWrap: true,
-                              itemCount: list.length,
-                              itemBuilder: (context, i) {
-                                final option = list.elementAt(i);
-                                return InkWell(
-                                  onTap: () => onSelected(option),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 10),
-                                    child: Text(
-                                      option.displayName,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium,
-                                    ),
-                                  ),
-                                );
-                              },
+                  child: SearchAnchor(
+                    key: ValueKey('lang-picker-$_modelName'),
+                    viewHintText: l.transcribeLanguageLabel,
+                    builder: (context, controller) => OutlinedButton(
+                      onPressed: () {
+                        controller.clear();
+                        controller.openView();
+                      },
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              selected.displayName,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                        ),
-                      );
+                          const Icon(Icons.arrow_drop_down),
+                        ],
+                      ),
+                    ),
+                    suggestionsBuilder: (context, controller) {
+                      final query = controller.text.trim().toLowerCase();
+                      return [
+                        for (final option in options)
+                          if (option.matches(query))
+                            ListTile(
+                              title: Text(option.displayName),
+                              selected: option.code == selected.code,
+                              onTap: () {
+                                controller.closeView(null);
+                                ref
+                                    .read(transcriptionScreenProvider.notifier)
+                                    .setLanguage(option.code);
+                              },
+                            ),
+                      ];
                     },
                   ),
                 ),
@@ -1266,7 +1213,13 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen> {
         const SizedBox(height: 8),
 
         // Advanced decoding knobs (translate / beam / initial prompt).
-        const AdvancedDecodingSection(),
+        AdvancedDecodingSection(
+          sourceLanguages: {
+            if (AdvancedOptions.sourceLanguageCapableBackends
+                .contains(model?.backend))
+              for (final code in codes) code: _languageDisplayName(code),
+          },
+        ),
       ],
     );
   }
@@ -1492,21 +1445,35 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen> {
     );
   }
 
-  /// Codes the language dropdown should offer for [def]. Thin wrapper
-  /// over [ModelCatalog.resolveLanguageCodes] — the shared helper
-  /// handles the def.languages → BackendRepo.defaultLanguages → `[*]`
-  /// expansion chain so the catalogue-invariant tests can exercise
-  /// the same code path. Local concern is only the fallback when
-  /// nothing resolves (UI-side: 9-code historical default).
+  ModelDefinition? _selectedModelDefinition() {
+    return _modelName.isEmpty
+        ? null
+        : ref.read(modelServiceProvider).lookupDefinition(_modelName);
+  }
+
+  String? _effectiveLanguage(AdvancedOptions options) {
+    final codes = _languageCodesFor(_selectedModelDefinition());
+    if (codes.contains(options.sourceLanguage)) return options.sourceLanguage;
+    return codes.contains(_language) ? _language : null;
+  }
+
+  /// Resolve the model's catalog languages, or use the engine's model
+  /// metadata for entries such as browser and hosted models. An empty
+  /// result leaves Auto as the only option.
   List<String> _languageCodesFor(ModelDefinition? def) {
+    List<String> expandAll() =>
+        AppConstants.supportedLanguages.keys.where((c) => c != 'auto').toList();
     final resolved = ModelCatalog.resolveLanguageCodes(
       def,
-      expandAll: () => AppConstants.supportedLanguages.keys
-          .where((c) => c != 'auto')
-          .toList(),
+      expandAll: expandAll,
     );
-    if (resolved.isNotEmpty) return resolved;
-    return const ['en', 'es', 'fr', 'de', 'it', 'pt', 'zh', 'ja', 'ko'];
+    final codes = resolved.isNotEmpty
+        ? resolved
+        : _availableModels.where((m) => m.name == _modelName).firstOrNull
+                ?.languages ??
+            const <String>[];
+    if (codes.contains('*')) return expandAll();
+    return codes.where((code) => code.isNotEmpty && code != 'auto').toSet().toList();
   }
 
   /// Human-readable name for a language code. ARB localisation only
@@ -2527,12 +2494,7 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen> {
       final started = DateTime.now();
       List<TranscriptionSegment> segments = [];
       final adv = ref.read(advancedOptionsProvider);
-      // Source-language override: when the user pinned a source in
-      // Advanced Options, it wins over the global picker / autodetect.
-      // Empty means "use the global picker" — same behaviour as before.
-      final language = adv.sourceLanguage.isNotEmpty
-          ? adv.sourceLanguage
-          : (_language == 'auto' ? null : _language);
+      final language = _effectiveLanguage(adv);
 
       final advancedRun = AdvancedTranscribeOptions(
         vadBackend: adv.vadBackend,
@@ -2806,9 +2768,7 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen> {
     final queue = ref.read(batchQueueProvider.notifier);
     final appStateNotifier = ref.read(appStateProvider.notifier);
     final adv = ref.read(advancedOptionsProvider);
-    final language = adv.sourceLanguage.isNotEmpty
-        ? adv.sourceLanguage
-        : (_language == 'auto' ? null : _language);
+    final language = _effectiveLanguage(adv);
     final advancedRun = AdvancedTranscribeOptions(
       vadBackend: adv.vadBackend,
       vadThreshold: adv.vadThreshold,
