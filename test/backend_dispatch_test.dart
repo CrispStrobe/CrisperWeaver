@@ -256,6 +256,11 @@ void main() {
         'mini-omni2',
         'canary-ctc-aligner',
         'llm-translate',
+        // moonshine-onnx is executed by the browser/ONNX Runtime engine, not
+        // by the native crispasr_session_open dispatcher. Its catalogue rows
+        // are intentionally served by that optional runtime, so there is no
+        // C-API arm to wait for.
+        'moonshine-onnx',
       };
 
       final catalogueBackends = <String>{
