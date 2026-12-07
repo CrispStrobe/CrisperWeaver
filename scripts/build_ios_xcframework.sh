@@ -339,99 +339,16 @@ combine() {
   local fw="${plat_dir}/framework/crispasr.framework"
   local out_lib="${fw}/crispasr"
 
-  # CrispASR's main libcrispasr.a calls into ~30 per-backend static
-  # libs (libparakeet.a, libvoxtral.a, libkokoro.a, …). With
-  # BUILD_SHARED_LIBS=OFF those backends aren't transitively pulled
-  # into libcrispasr.a — the shared-lib link step would normally pull
-  # them via target_link_libraries, but for a static archive we have
-  # to list them all explicitly. Glob `src/${release_dir}/lib*.a` to
-  # pick up every backend without hardcoding the list. The CrispASR
-  # build-xcframework.sh upstream only enumerates libcrispasr+ggml*,
-  # which is why the iOS link there fails on the same symbols if you
-  # try it standalone — this is the working fix.
-  local libs=(
-    "${plat_dir}/ggml/src/${release_dir}/libggml.a"
-    "${plat_dir}/ggml/src/${release_dir}/libggml-base.a"
-    "${plat_dir}/ggml/src/${release_dir}/libggml-cpu.a"
-    "${plat_dir}/ggml/src/ggml-metal/${release_dir}/libggml-metal.a"
-    "${plat_dir}/ggml/src/ggml-blas/${release_dir}/libggml-blas.a"
-  )
-  # Recurse into the entire build tree to find ALL static libs. The Xcode
-  # generator (-G Xcode) places per-target .a files in deep nested paths
-  # like src/crispasr.build/Release-iphoneos/<target>.build/... rather
-  # than flat under src/Release-iphoneos/. A broad find catches everything
-  # regardless of generator layout.
-  echo "    scanning ${plat_dir} for lib*.a ..."
+  # Keep archives intact. Apple's ar -x overwrites same-named members
+  # within an archive (e.g. ggml-cpu's generic and ARM quants.c.o).
+  # Force-load each archive once so Dart FFI can resolve the native APIs.
+  local link_archives=()
   while IFS= read -r -d '' lib; do
-    libs+=("$lib")
-  done < <(find "${plat_dir}" -name 'lib*.a' -not -path '*/temp/*' -not -path '*/dedup/*' -print0 2>/dev/null)
-  echo "    found ${#libs[@]} static libraries"
-  # crisp_audio is its own subdir (not under src/). qwen3_asr +
-  # voxtral both call into it via crisp_audio_compute_mel etc.
-  if [[ -f "${plat_dir}/crisp_audio/${release_dir}/libcrisp_audio.a" ]]; then
-    libs+=("${plat_dir}/crisp_audio/${release_dir}/libcrisp_audio.a")
-  fi
-  # The broad find above already covers crisp_punc/, crisp_lid/, and
-  # any other cmake subdirectories.
-  # espeak-ng + ucd (when ESPEAK_NG=1): kokoro.a was compiled with
-  # CRISPASR_HAVE_ESPEAK_NG=1 and now references espeak_* / ucd_* symbols.
-  # Force-load both so they resolve in the framework. Built for the slice
-  # that matches $sdk, so device gets the iphoneos libs and sim the
-  # iphonesimulator ones — no arch mixing.
-  for el in $extra_libs; do
-    [[ -f "$el" ]] && libs+=("$el")
+    link_archives+=("-Wl,-force_load,$lib")
+  done < <(find "$plat_dir" -type f -name 'lib*.a' -not -path '*/temp/*' -print0)
+  for lib in $extra_libs; do
+    [[ -f "$lib" ]] && link_archives+=("-Wl,-force_load,$lib")
   done
-
-  local temp_dir="${plat_dir}/temp"
-  rm -rf "$temp_dir"
-  mkdir -p "$temp_dir"
-
-  # Extract .o files from each static lib into per-lib subdirs, then
-  # dedup. Two constraints:
-  #  1. Same-named .o from DIFFERENT libs (e.g. nemotron.o from
-  #     libnemotron.a vs libcrispasr-llama-core.a) must BOTH be kept
-  #     — they define different symbols.
-  #  2. Same-named .o from libs that re-export the SAME symbols (e.g.
-  #     ggml symbols appearing in libggml.a and libggml-base.a) must
-  #     be deduped to avoid duplicate-symbol link errors.
-  #
-  # Strategy: extract into per-lib dirs (prefix avoids cross-lib
-  # collision), then dedup by file content hash so only truly identical
-  # .o files collapse. Different .o files with the same basename from
-  # different libs survive.
-  local extract_dir="${temp_dir}/extract"
-  mkdir -p "$extract_dir"
-  local i=0
-  for lib in "${libs[@]}"; do
-    [[ -f "$lib" ]] || continue
-    local sub="$extract_dir/$(printf '%03d' $i)_$(basename "$lib" .a)"
-    mkdir -p "$sub"
-    (cd "$sub" && ar -x "$lib") 2>/dev/null
-    i=$((i+1))
-  done
-
-  local dedup_dir="${temp_dir}/dedup"
-  mkdir -p "$dedup_dir"
-  # Dedup by content hash: rename each .o to <lib-prefix>__<basename>
-  # so cross-lib files never collide, then skip files whose md5
-  # matches one already copied (catches ggml duplicates that appear
-  # in multiple archives with the same content).
-  local seen_file="${temp_dir}/seen_hashes.txt"
-  : > "$seen_file"
-  while IFS= read -r obj; do
-    local subdir_name
-    subdir_name="$(basename "$(dirname "$obj")")"
-    local prefixed="${subdir_name}__$(basename "$obj")"
-    local hash
-    hash="$(md5 -q "$obj" 2>/dev/null || md5sum "$obj" 2>/dev/null | cut -d' ' -f1)" || hash="$prefixed"
-    if ! grep -qxF "$hash" "$seen_file" 2>/dev/null; then
-      echo "$hash" >> "$seen_file"
-      cp "$obj" "$dedup_dir/$prefixed"
-    fi
-  done < <(find "$extract_dir" -name "*.o" -print | sort)
-
-  ar -rcs "${temp_dir}/combined.a" "$dedup_dir"/*.o 2>/dev/null
-  rm -rf "$extract_dir" "$dedup_dir"
 
   local arch_flags=""
   for a in $archs; do arch_flags+=" -arch $a"; done
@@ -446,7 +363,7 @@ combine() {
     -isysroot "$(xcrun --sdk $sdk --show-sdk-path)" \
     $arch_flags \
     $min_flag \
-    -Wl,-force_load,"${temp_dir}/combined.a" \
+    "${link_archives[@]}" \
     $frameworks \
     -install_name "@rpath/crispasr.framework/crispasr" \
     -o "$out_lib"
@@ -462,10 +379,9 @@ combine() {
   # copy so the binary inside the .framework is small.
   mkdir -p "${plat_dir}/dSYMs"
   xcrun dsymutil "$out_lib" -o "${plat_dir}/dSYMs/crispasr.dSYM" 2>/dev/null
-  xcrun strip -S "$out_lib" -o "${temp_dir}/stripped" 2>/dev/null && \
-    mv "${temp_dir}/stripped" "$out_lib"
+  xcrun strip -S "$out_lib" -o "$out_lib.stripped" 2>/dev/null && \
+    mv "$out_lib.stripped" "$out_lib"
 
-  rm -rf "$temp_dir"
 }
 
 echo "==> framework setup: simulator"
