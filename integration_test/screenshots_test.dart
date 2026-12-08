@@ -8,6 +8,7 @@
 //
 //   SHOT_DEVICE=iphone  1320 x 2868  (6.9" display, 440 x 956 @3x)
 //   SHOT_DEVICE=ipad    2064 x 2752  (13" display, 1032 x 1376 @2x)
+//   SHOT_DEVICE=ipad129 2048 x 2732  (12.9" display, 1024 x 1366 @2x)
 //   SHOT_DEVICE=mac     2880 x 1800  (1440 x 900 @2x)
 //
 // PNGs go to SHOT_HOST_DIR when the app may write there (simulators can write
@@ -41,6 +42,13 @@ const _hostDir = String.fromEnvironment('SHOT_HOST_DIR');
     switch (_device) {
       'ipad' => (
           logical: const Size(1032, 1376),
+          ratio: 2.0,
+          top: 24,
+          bottom: 20
+        ),
+      // 12.9" iPad Pro slot (App Store Connect "iPad Pro (2nd Gen)").
+      'ipad129' => (
+          logical: const Size(1024, 1366),
           ratio: 2.0,
           top: 24,
           bottom: 20
