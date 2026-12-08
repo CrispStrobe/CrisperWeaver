@@ -6,6 +6,7 @@ import 'dart:ui' show ImageByteFormat, instantiateImageCodec;
 
 import '../native/crispasr_import.dart' as crispasr;
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,10 +56,16 @@ class TranscriptionOutputWidget extends ConsumerStatefulWidget {
   final List<TranscriptionSegment> segments;
   final String? currentTranscription;
 
+  /// Live utterance streams: the prefix of [currentTranscription] that is
+  /// committed. The rest is the current partial, drawn lighter because its
+  /// last words may still change. Empty when not streaming.
+  final String liveCommittedText;
+
   const TranscriptionOutputWidget({
     super.key,
     required this.segments,
     this.currentTranscription,
+    this.liveCommittedText = '',
   });
 
   @override
@@ -126,11 +133,55 @@ class _TranscriptionOutputWidgetState
     _transcriptFocusNode.dispose();
     _posSub?.cancel();
     _player?.dispose();
+    _disposeWordTaps();
     super.dispose();
+  }
+
+  // Word tap-to-play recognizers of the current build; recreated each build.
+  final List<TapGestureRecognizer> _wordTaps = [];
+
+  void _disposeWordTaps() {
+    for (final r in _wordTaps) {
+      r.dispose();
+    }
+    _wordTaps.clear();
+  }
+
+  /// A recognizer that plays the source audio from [startTime] (a word's start).
+  TapGestureRecognizer _wordTap(TranscriptionSegment segment, double startTime) {
+    final r = TapGestureRecognizer()
+      ..onTap = () => _playSegment(segment, from: startTime);
+    _wordTaps.add(r);
+    return r;
+  }
+
+  /// Plain segment text where every word with a timestamp plays the audio from
+  /// that word when tapped. Falls back to plain text when the words don't line
+  /// up with the segment text.
+  Widget _buildWordTapText(TranscriptionSegment segment) {
+    final text = segment.text;
+    final spans = <InlineSpan>[];
+    var cursor = 0;
+    for (final w in segment.words!) {
+      final hit = text.indexOf(w.word, cursor);
+      if (hit < 0) {
+        return SelectableText(text, style: const TextStyle(fontSize: 16));
+      }
+      if (hit > cursor) spans.add(TextSpan(text: text.substring(cursor, hit)));
+      spans.add(TextSpan(
+          text: w.word, recognizer: _wordTap(segment, w.startTime)));
+      cursor = hit + w.word.length;
+    }
+    if (cursor < text.length) spans.add(TextSpan(text: text.substring(cursor)));
+    return SelectableText.rich(
+      TextSpan(children: spans),
+      style: const TextStyle(fontSize: 16),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    _disposeWordTaps();
     return Column(
       children: [
         // Controls
@@ -519,10 +570,12 @@ class _TranscriptionOutputWidgetState
                         ? _buildKaraokeText(segment)
                         : _showConfidence && segment.words?.isNotEmpty == true
                             ? _buildConfidenceTintedText(segment)
-                            : SelectableText(
-                                segment.text,
-                                style: const TextStyle(fontSize: 16),
-                              ),
+                            : segment.words?.isNotEmpty == true
+                                ? _buildWordTapText(segment)
+                                : SelectableText(
+                                    segment.text,
+                                    style: const TextStyle(fontSize: 16),
+                                  ),
               ),
             ],
           ),
@@ -666,6 +719,7 @@ class _TranscriptionOutputWidgetState
       final bg = _getConfidenceBackground(w.confidence);
       spans.add(TextSpan(
         text: w.word,
+        recognizer: _wordTap(segment, w.startTime),
         style: TextStyle(
           backgroundColor: bg,
           color: w.confidence < 0.5
@@ -700,19 +754,37 @@ class _TranscriptionOutputWidgetState
 
     final text = widget.currentTranscription!;
     final hasSearch = _searchQuery.isNotEmpty;
+    const base = TextStyle(fontSize: 16, height: 1.5);
+    final committed = widget.liveCommittedText;
+    // A live utterance stream: committed text stays as is, the partial behind
+    // it is lighter and italic because its last words may still change.
+    final splitLive = committed.isNotEmpty &&
+        text.length > committed.length &&
+        text.startsWith(committed);
 
     return Container(
       padding: const EdgeInsets.all(16),
       child: SingleChildScrollView(
         child: hasSearch
             ? _buildHighlightedText(text, _searchQuery)
-            : SelectableText(
-                text,
-                style: const TextStyle(
-                  fontSize: 16,
-                  height: 1.5,
-                ),
-              ),
+            : splitLive
+                ? SelectableText.rich(
+                    TextSpan(children: [
+                      TextSpan(text: committed),
+                      TextSpan(
+                        text: text.substring(committed.length),
+                        style: TextStyle(
+                          fontStyle: FontStyle.italic,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.6),
+                        ),
+                      ),
+                    ]),
+                    style: base,
+                  )
+                : SelectableText(text, style: base),
       ),
     );
   }
@@ -1201,7 +1273,8 @@ class _TranscriptionOutputWidgetState
   /// karaoke-style word highlighting driven by `positionStream`. Falls
   /// back to a stub snackbar when no source path is available
   /// (mic-stream transcripts, history entries that lost their file).
-  Future<void> _playSegment(TranscriptionSegment segment) async {
+  Future<void> _playSegment(TranscriptionSegment segment,
+      {double? from}) async {
     final audioPath = ref.read(selectedAudioPathProvider);
     if (audioPath == null || audioPath.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1226,7 +1299,8 @@ class _TranscriptionOutputWidgetState
       if (_player!.audioSource == null) {
         await _player!.setFilePath(audioPath);
       }
-      await _player!.seek(Duration(milliseconds: (segment.startTime * 1000).round()));
+      await _player!.seek(Duration(
+          milliseconds: ((from ?? segment.startTime) * 1000).round()));
       await _player!.play();
     } catch (e) {
       if (!mounted) return;

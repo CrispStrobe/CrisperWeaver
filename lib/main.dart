@@ -1013,6 +1013,10 @@ class AppState {
   /// yet (e.g. an aborted run).
   final String? historyEntryId;
 
+  /// Live utterance streams: the committed prefix of [currentTranscription];
+  /// the rest is the current partial. Empty when not streaming.
+  final String liveCommittedText;
+
   const AppState({
     this.currentTranscription,
     this.isTranscribing = false,
@@ -1022,6 +1026,7 @@ class AppState {
     this.performance,
     this.speakerNames = const {},
     this.historyEntryId,
+    this.liveCommittedText = '',
   });
 
   AppState copyWith({
@@ -1033,6 +1038,7 @@ class AppState {
     PerformanceStats? performance,
     Map<String, String>? speakerNames,
     String? historyEntryId,
+    String? liveCommittedText,
   }) {
     return AppState(
       currentTranscription: currentTranscription ?? this.currentTranscription,
@@ -1043,6 +1049,7 @@ class AppState {
       performance: performance ?? this.performance,
       speakerNames: speakerNames ?? this.speakerNames,
       historyEntryId: historyEntryId ?? this.historyEntryId,
+      liveCommittedText: liveCommittedText ?? this.liveCommittedText,
     );
   }
 }
@@ -1165,8 +1172,11 @@ class AppStateNotifier extends Notifier<AppState> {
   /// mode where the engine emits a rolling decode of the last 10 s
   /// window — each commit overwrites rather than appends, otherwise
   /// the text would visibly duplicate as the window slides.
-  void replaceLiveStreamingText(String text) {
-    state = state.copyWith(currentTranscription: text);
+  /// [committed]: the prefix of [text] a live utterance stream has committed
+  /// ('' when the stream does not say).
+  void replaceLiveStreamingText(String text, {String committed = ''}) {
+    state = state.copyWith(
+        currentTranscription: text, liveCommittedText: committed);
   }
 
   /// Replace a segment's text after the user manually edited it.
