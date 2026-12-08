@@ -10,9 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:crisper_weaver/engines/transcription_engine.dart';
 import 'package:crisper_weaver/l10n/generated/app_localizations.dart';
 import 'package:crisper_weaver/main.dart' show historyServiceProvider;
+import 'package:crisper_weaver/models/segment_tag.dart';
 import 'package:crisper_weaver/screens/history_screen.dart';
 import 'package:crisper_weaver/services/history_service.dart';
 import 'package:crisper_weaver/services/settings_service.dart';
+import 'package:crisper_weaver/widgets/segment_tag_icon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Fake history service that returns in-memory entries without touching
@@ -191,6 +193,39 @@ void main() {
       // Only flutter entry should remain
       expect(find.text('flutter_talk.wav'), findsOneWidget);
       expect(find.text('dart_talk.wav'), findsNothing);
+    });
+  });
+
+  group('Tag filter chips (§5.25.10)', () {
+    // The chips used to put the tag's emoji in the label text, which drew
+    // a missing-glyph "?" box wherever no colour-emoji glyph was available
+    // (seen in the 1.0.1 App Store screenshots). They now carry a bundled
+    // Material icon as the avatar and a plain-text label.
+    testWidgets('each chip shows a Material icon and a plain label',
+        (tester) async {
+      await tester.pumpWidget(_host(settings: _settings, entries: [
+        _entry('1', 'hello', sourcePath: 'a.wav'),
+      ]));
+      await tester.pumpAndSettle();
+
+      final chips = tester.widgetList<FilterChip>(find.byType(FilterChip));
+      expect(chips.length, SegmentTag.values.length);
+      for (final tag in SegmentTag.values) {
+        final chip = chips.singleWhere(
+            (c) => c.label is Text && (c.label as Text).data == tag.label,
+            orElse: () => throw TestFailure('no chip for ${tag.name}'));
+        expect(chip.avatar, isA<Icon>(), reason: tag.name);
+        final icon = (chip.avatar as Icon).icon!;
+        expect(icon, tag.icon, reason: tag.name);
+        expect(icon.fontFamily, 'MaterialIcons', reason: tag.name);
+        expect((chip.label as Text).data, isNot(contains(tag.emoji)),
+            reason: '${tag.name} label must not rely on emoji glyphs');
+      }
+    });
+
+    test('every tag maps to a distinct icon', () {
+      final icons = SegmentTag.values.map((t) => t.icon).toSet();
+      expect(icons.length, SegmentTag.values.length);
     });
   });
 }

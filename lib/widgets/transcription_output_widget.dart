@@ -14,6 +14,7 @@ import 'package:just_audio/just_audio.dart';
 
 import '../engines/transcription_engine.dart'; // Use engine TranscriptionSegment
 import '../models/segment_tag.dart';
+import 'segment_tag_icon.dart';
 import '../services/aligner_service.dart';
 import '../services/log_service.dart';
 import '../services/ocr_service.dart';
@@ -424,7 +425,7 @@ class _TranscriptionOutputWidgetState
                     const SizedBox(width: 4),
                   ],
 
-                  // §5.25.10 — tag emoji badges
+                  // §5.25.10 — tag icon badges
                   if (segment.tags.isNotEmpty) ...[
                     for (final tagName in segment.tags)
                       if (SegmentTag.fromJson(tagName) case final tag?)
@@ -432,8 +433,7 @@ class _TranscriptionOutputWidgetState
                           padding: const EdgeInsets.only(right: 2),
                           child: Tooltip(
                             message: tag.label,
-                            child: Text(tag.emoji,
-                                style: const TextStyle(fontSize: 12)),
+                            child: Icon(tag.icon, size: 14),
                           ),
                         ),
                     const SizedBox(width: 4),
@@ -1512,7 +1512,8 @@ class _TranscriptionOutputWidgetState
             children: SegmentTag.values.map((tag) {
               final active = currentTags.contains(tag.name);
               return FilterChip(
-                label: Text('${tag.emoji} ${tag.label}'),
+                avatar: Icon(tag.icon, size: 18),
+                label: Text(tag.label),
                 selected: active,
                 onSelected: (v) {
                   setDialogState(() {
