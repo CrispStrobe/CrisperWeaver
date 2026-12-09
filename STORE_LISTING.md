@@ -247,3 +247,26 @@ The built-in model runtimes perform inference on-device. This listing and its
 screenshots contain no references to the providers identified in the prior
 review. Please advise whether further restrictions on local synthesis or
 local generative models are required for China mainland distribution.
+
+## German App Store listing (de-DE)
+
+Translation of the live en-US listing for the iOS app. App Store Connect does
+not accept a new localization once a version is submitted, so this goes in
+with the next version. The German iPad screenshots are in
+`fastlane/screenshots/de-DE`; iPhone falls back to the en-US set.
+
+**Name:** CrisperWeaver
+
+**Subtitle (27/30):** Offline-Transkription & TTS
+
+**Description:** Eine leistungsstarke, intuitive App für fortgeschrittene
+Spracherkennung und Sprachsynthese.
+
+**Keywords (95/100):** Transkription,Spracherkennung,offline,Diktat,Sprachausgabe,TTS,Whisper,Untertitel,Audio,Stimme
+
+**What's New (1.0.1):** CrisperWeaver unterstützt jetzt Cohere Transcribe 2.0
+und Transcribe 2.0 Nano. Lade eines der beiden Modelle unter „Modelle“
+herunter und transkribiere offline in 14 Sprachen, mit automatischer
+Spracherkennung und Wort-Zeitstempeln.
+
+**Support, marketing and privacy URLs:** the same as en-US.
