@@ -2031,10 +2031,18 @@ class CrispASREngine implements TranscriptionEngine {
       streamRouteLabel = 'whisper';
     } else if (_session != null) {
       try {
+        // Offline recognizers get an utterance stream (kind 4): partials are
+        // re-decoded every stepMs, so a 1 s step keeps the text live; long
+        // utterances are committed at a word boundary after lengthMs.
+        var kind = 0;
+        try {
+          kind = _session!.streamingKind;
+        } catch (_) {/* older library */}
+        final utterance = kind == 4;
         session = _session!.openStream(
           language: (language == null || language == 'auto') ? null : language,
-          stepMs: 3000,
-          lengthMs: 10000,
+          stepMs: utterance ? 1000 : 3000,
+          lengthMs: utterance ? 20000 : 10000,
           keepMs: 200,
           nThreads: 4,
         );
@@ -2091,6 +2099,9 @@ class CrispASREngine implements TranscriptionEngine {
                 'engine': engineId,
                 'streaming': true,
                 'decodeCounter': update.counter,
+                if (update.committedLength >= 0)
+                  'committedText':
+                      update.text.substring(0, update.committedLength),
               },
             ));
           }
@@ -2114,6 +2125,8 @@ class CrispASREngine implements TranscriptionEngine {
                 'streaming': true,
                 'final': true,
                 'decodeCounter': last.counter,
+                if (last.committedLength >= 0)
+                  'committedText': last.text.substring(0, last.committedLength),
               },
             ));
           }
