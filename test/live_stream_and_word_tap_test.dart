@@ -111,4 +111,23 @@ void main() {
     await tester.pump();
     expect(find.byType(SnackBar), findsOneWidget);
   });
+
+  testWidgets('a word without a time is not tappable', (tester) async {
+    await tester.pumpWidget(_host(const TranscriptionOutputWidget(segments: [
+      TranscriptionSegment(
+        text: 'kubectl apply',
+        startTime: 0.0,
+        endTime: 1.5,
+        words: [
+          TranscriptionWord(
+              word: 'kubectl', startTime: 0.0, endTime: 0.6, confidence: 0.9),
+          TranscriptionWord(
+              word: ' apply', startTime: -1, endTime: -1, confidence: 0.9),
+        ],
+      ),
+    ])));
+    await tester.pumpAndSettle();
+    expect(_span(tester, 'kubectl')!.recognizer, isNotNull);
+    expect(_span(tester, ' apply')!.recognizer, isNull);
+  });
 }

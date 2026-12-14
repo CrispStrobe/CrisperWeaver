@@ -148,8 +148,11 @@ class _TranscriptionOutputWidgetState
     _wordTaps.clear();
   }
 
-  /// A recognizer that plays the source audio from [startTime] (a word's start).
-  TapGestureRecognizer _wordTap(TranscriptionSegment segment, double startTime) {
+  /// A recognizer that plays the source audio from [startTime] (a word's
+  /// start), or null for a word without a time (negative).
+  TapGestureRecognizer? _wordTap(
+      TranscriptionSegment segment, double startTime) {
+    if (startTime < 0) return null;
     final r = TapGestureRecognizer()
       ..onTap = () => _playSegment(segment, from: startTime);
     _wordTaps.add(r);
