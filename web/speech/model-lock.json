@@ -1136,6 +1136,41 @@
         }
       }
     },
+    "handy-computer/canary-180m-flash-gguf": {
+      "revision": "8b01fc77ac169a0a05c5c0332bbfe54acf65c26f",
+      "files": {
+        "canary-180m-flash-F16.gguf": {
+          "url": "https://huggingface.co/handy-computer/canary-180m-flash-gguf/resolve/8b01fc77ac169a0a05c5c0332bbfe54acf65c26f/canary-180m-flash-F16.gguf",
+          "sha256": "ae293ae01819e3279c0e7ea8fb3e814e60ecb0380d68debd11d51e93da328871",
+          "size": 381632288
+        },
+        "canary-180m-flash-F32.gguf": {
+          "url": "https://huggingface.co/handy-computer/canary-180m-flash-gguf/resolve/8b01fc77ac169a0a05c5c0332bbfe54acf65c26f/canary-180m-flash-F32.gguf",
+          "sha256": "244ea53ee99e4763579143f7b0f8d001a42af8300aa1f7b4cbf44520a1314266",
+          "size": 756498208
+        },
+        "canary-180m-flash-Q4_K_M.gguf": {
+          "url": "https://huggingface.co/handy-computer/canary-180m-flash-gguf/resolve/8b01fc77ac169a0a05c5c0332bbfe54acf65c26f/canary-180m-flash-Q4_K_M.gguf",
+          "sha256": "0bcbac1d05674625393ac6be663a04d34341e39ea14cd172d4cd35d958343da8",
+          "size": 139223840
+        },
+        "canary-180m-flash-Q5_K_M.gguf": {
+          "url": "https://huggingface.co/handy-computer/canary-180m-flash-gguf/resolve/8b01fc77ac169a0a05c5c0332bbfe54acf65c26f/canary-180m-flash-Q5_K_M.gguf",
+          "sha256": "73c4861a43fe848cc7a64c179c08da04e985efac03f3e4684a3f5e94a1bb33fe",
+          "size": 158704416
+        },
+        "canary-180m-flash-Q6_K.gguf": {
+          "url": "https://huggingface.co/handy-computer/canary-180m-flash-gguf/resolve/8b01fc77ac169a0a05c5c0332bbfe54acf65c26f/canary-180m-flash-Q6_K.gguf",
+          "sha256": "c0c6733fb8b268b1774b11778904fad8325334a2d3ab57cb7cd7ecf4b1fb01e0",
+          "size": 176291616
+        },
+        "canary-180m-flash-Q8_0.gguf": {
+          "url": "https://huggingface.co/handy-computer/canary-180m-flash-gguf/resolve/8b01fc77ac169a0a05c5c0332bbfe54acf65c26f/canary-180m-flash-Q8_0.gguf",
+          "sha256": "f942ab746040b531a29ab78ca3afc8dc9564efd8e4c942b5541e53644be9c408",
+          "size": 218447648
+        }
+      }
+    },
     "onnx-community/moonshine-tiny-ONNX": {
       "revision": "a6da1241cd305dcd64eab1edbd615f2bb9aabb95",
       "files": {
