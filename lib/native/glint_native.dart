@@ -1,5 +1,5 @@
 // Native glint codec entrypoint — thin wrapper over the `glint` FFI
-// package so the rest of the app can encode/decode MP3 / AAC-LC / Opus
+// package so the rest of the app can encode/decode MP3 / Opus
 // without importing `dart:ffi` directly (keeps the web build compiling
 // against the stub sibling `glint_native_stub.dart`).
 //
@@ -47,7 +47,7 @@ bool glintNativeAvailable() {
 }
 
 /// One-call encode: interleaved float PCM (±1.0, 1–2 channels) at any
-/// rate to a complete MP3 / AAC-LC / Ogg-Opus stream. The input is
+/// rate to a complete MP3 / Ogg-Opus stream. The input is
 /// auto-resampled to a codec-valid rate by glint.
 Uint8List glintNativeEncode(
   Float32List pcm,
@@ -58,7 +58,7 @@ Uint8List glintNativeEncode(
 }) =>
     glint.glintEncodeAudio(pcm, channels, sampleRate, codec, bitrate: bitrate);
 
-/// Decode a whole encoded stream (MP3 / AAC-LC / Ogg-Opus, format
+/// Decode a whole encoded stream (MP3 / Ogg-Opus, format
 /// auto-detected from the header) to interleaved float PCM. [rate]
 /// resamples the output (0 = keep native).
 glint.GlintDecodedAudio glintNativeDecode(Uint8List data, {int rate = 0}) =>

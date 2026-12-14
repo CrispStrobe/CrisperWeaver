@@ -287,6 +287,7 @@ class BackendRepo {
   final String displayPrefix; // UI-friendly name; e.g. "Parakeet TDT 0.6B v3"
   final String description;
   final String extension; // typically ".gguf", Whisper uses ".bin"
+  final bool lowercaseQuantLabels;
   // What ModelKind newly-discovered variants belong to. Without this the
   // probe stamped every quant as ModelKind.asr (the ModelDefinition
   // default), and merging _discoveredModels last overwrote the hardcoded
@@ -335,6 +336,7 @@ class BackendRepo {
     required this.displayPrefix,
     required this.description,
     this.extension = '.gguf',
+    this.lowercaseQuantLabels = false,
     this.kind = ModelKind.asr,
     this.voicepackBaseName,
     this.defaultCompanions = const [],
@@ -1638,6 +1640,40 @@ abstract final class ModelCatalog {
       quantization: 'q5_0',
       backend: 'canary',
     ),
+    'canary-180m-flash-q4_k_m': ModelDefinition(
+      name: 'canary-180m-flash-q4_k_m',
+      displayName: 'Canary 180M Flash (q4_k_m)',
+      fileName: 'canary-180m-flash-Q4_K_M.gguf',
+      url:
+          'https://huggingface.co/handy-computer/canary-180m-flash-gguf/resolve/main/canary-180m-flash-Q4_K_M.gguf',
+      sizeBytes: 139223744,
+      checksum: '',
+      description:
+          'Smallest Canary 180M Flash ASR option; recommended for '
+          'transcription. Local EN→DE translation emitted immediate EOS; '
+          'use Q5_K_M or higher for direct translation',
+      quantization: 'q4_k_m',
+      backend: 'canary',
+      kind: ModelKind.asr,
+      languages: ['en', 'de', 'es', 'fr'],
+    ),
+    'canary-180m-flash-q5_k_m': ModelDefinition(
+      name: 'canary-180m-flash-q5_k_m',
+      displayName: 'Canary 180M Flash (q5_k_m)',
+      fileName: 'canary-180m-flash-Q5_K_M.gguf',
+      url:
+          'https://huggingface.co/handy-computer/canary-180m-flash-gguf/resolve/main/canary-180m-flash-Q5_K_M.gguf',
+      sizeBytes: 158704320,
+      checksum: '',
+      description:
+          'Smallest locally validated full ASR + English-pivot translation '
+          'option; the basic JFK gate does not establish broad translation '
+          'accuracy',
+      quantization: 'q5_k_m',
+      backend: 'canary',
+      kind: ModelKind.asr,
+      languages: ['en', 'de', 'es', 'fr'],
+    ),
     // Cohere / Granite / FastConformer-CTC / Wav2Vec2 have the widest
     // naming drift between our guess and the actual HF layouts, so they
     // are populated lazily via refreshAvailableQuants() (auto-probed on
@@ -1918,6 +1954,46 @@ abstract final class ModelCatalog {
       backend: 'kyutai-stt',
     ),
     // GLM-ASR Nano.
+    // Cohere Transcribe 2 — native word timestamps; needs CrispASR 0.8.57+.
+    'cohere-transcribe-2-nano-q8_0': ModelDefinition(
+      name: 'cohere-transcribe-2-nano-q8_0',
+      displayName: 'Cohere Transcribe 2 Nano (q8_0)',
+      fileName: 'cohere-transcribe-2-nano-q8_0.gguf',
+      url:
+          'https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2-nano-q8_0.gguf',
+      sizeBytes: 504498240,
+      checksum: '',
+      description: 'Fast 14-language ASR with word timestamps (0.45B) — ~504 MB',
+      languages: langsCohere14,
+      quantization: 'q8_0',
+      backend: 'cohere_v2',
+    ),
+    'cohere-transcribe-2-q8_0': ModelDefinition(
+      name: 'cohere-transcribe-2-q8_0',
+      displayName: 'Cohere Transcribe 2 2B (q8_0)',
+      fileName: 'cohere-transcribe-2-q8_0.gguf',
+      url:
+          'https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2-q8_0.gguf',
+      sizeBytes: 2313732064,
+      checksum: '',
+      description: 'High-accuracy 14-language ASR with word timestamps (2B) — ~2.3 GB',
+      languages: langsCohere14,
+      quantization: 'q8_0',
+      backend: 'cohere_v2',
+    ),
+    'jais-asr-q4_k': ModelDefinition(
+      name: 'jais-asr-q4_k',
+      displayName: 'Jais ASR (q4_k)',
+      fileName: 'jais-asr-q4_k.gguf',
+      url:
+          'https://huggingface.co/cstr/jais-asr-GGUF/resolve/main/jais-asr-q4_k.gguf',
+      sizeBytes: 3235416672,
+      checksum: '',
+      description: 'Arabic ASR with dialect tags, plus English — ~3.2 GB',
+      languages: <String>['ar', 'en'],
+      quantization: 'q4_k',
+      backend: 'jais-asr',
+    ),
     'glm-asr-nano-q4_k': ModelDefinition(
       name: 'glm-asr-nano-q4_k',
       displayName: 'GLM-ASR Nano (q4_k)',
@@ -6368,6 +6444,8 @@ abstract final class ModelCatalog {
     'firered-asr': 'firered-asr2-aed-q4_k',
     'kyutai-stt': 'kyutai-stt-1b-q4_k',
     'glm-asr': 'glm-asr-nano-q4_k',
+    'cohere_v2': 'cohere-transcribe-2-nano-q8_0',
+    'jais-asr': 'jais-asr-q4_k',
     'moonshine': 'moonshine-tiny-q4_k',
     'moonshine-streaming': 'moonshine-streaming-tiny-q4_k',
     'moonshine-onnx': 'moonshine-streaming-small-de-onnx',
@@ -6588,6 +6666,16 @@ abstract final class ModelCatalog {
           'NVIDIA Canary — multilingual speech translation (25 EU langs)',
       defaultLanguages: langsEU25,
     ),
+    'canary-180m-flash': BackendRepo(
+      backend: 'canary',
+      repoId: 'handy-computer/canary-180m-flash-gguf',
+      baseName: 'canary-180m-flash',
+      displayPrefix: 'Canary 180M Flash',
+      description:
+          'Compact Canary ASR with English-pivot translation (en/de/es/fr)',
+      lowercaseQuantLabels: true,
+      defaultLanguages: ['en', 'de', 'es', 'fr'],
+    ),
     'cohere': BackendRepo(
       backend: 'cohere',
       repoId: 'cstr/cohere-transcribe-03-2026-GGUF',
@@ -6595,6 +6683,30 @@ abstract final class ModelCatalog {
       displayPrefix: 'Cohere Transcribe',
       description: 'Cohere high-accuracy ASR',
       defaultLanguages: langsCohere13,
+    ),
+    'cohere_v2': BackendRepo(
+      backend: 'cohere_v2',
+      repoId: 'cstr/cohere-transcribe-2.0-GGUF',
+      baseName: 'cohere-transcribe-2',
+      displayPrefix: 'Cohere Transcribe 2 2B',
+      description: 'High-accuracy ASR with word timestamps',
+      defaultLanguages: langsCohere14,
+    ),
+    'cohere_v2-nano': BackendRepo(
+      backend: 'cohere_v2',
+      repoId: 'cstr/cohere-transcribe-2.0-nano-GGUF',
+      baseName: 'cohere-transcribe-2-nano',
+      displayPrefix: 'Cohere Transcribe 2 Nano',
+      description: 'Fast ASR with word timestamps',
+      defaultLanguages: langsCohere14,
+    ),
+    'jais-asr': BackendRepo(
+      backend: 'jais-asr',
+      repoId: 'cstr/jais-asr-GGUF',
+      baseName: 'jais-asr',
+      displayPrefix: 'Jais ASR',
+      description: 'Arabic ASR with dialect tags, plus English',
+      defaultLanguages: <String>['ar', 'en'],
     ),
     'voxtral': BackendRepo(
       backend: 'voxtral',

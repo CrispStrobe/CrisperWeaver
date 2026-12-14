@@ -76,7 +76,7 @@ dependencies:
   crispembed:
     path: ../CrispEmbed/flutter/crispembed
 
-  # On-device MP3 / AAC-LC / Opus encode + decode (clean-room codec suite),
+  # On-device MP3 / Opus encode + decode (clean-room codec suite),
   # so compressed export/import no longer needs an external ffmpeg binary.
   glint_audio:
     path: ../glint/bindings/dart

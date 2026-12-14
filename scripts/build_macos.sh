@@ -215,7 +215,7 @@ fi
 
 # ---------------------------------------------------------------------------
 # Step 2c: build the glint codec library (libglint.dylib) for the app's
-# on-device MP3 / AAC-LC / Opus encode + decode. glint is self-contained
+# on-device MP3 / Opus encode + decode (GLINT_AAC=OFF: AAC is AudioToolbox's). glint is self-contained
 # (no external deps), so a plain Release cmake build is all it needs.
 # Non-fatal: without it the app falls back to WAV/ffmpeg.
 # ---------------------------------------------------------------------------
@@ -224,7 +224,8 @@ if [[ -d "$GLINT_DIR" ]]; then
   echo "==> build libglint.dylib"
   GLINT_BUILD="${GLINT_BUILD_DIR:-$GLINT_DIR/build}"
   GLINT_NEEDS_CONFIGURE=0
-  if [[ $REBUILD_CMAKE == 1 || ! -f "$GLINT_BUILD/CMakeCache.txt" ]]; then
+  if [[ $REBUILD_CMAKE == 1 || ! -f "$GLINT_BUILD/CMakeCache.txt" ]] \
+    || ! grep -q '^GLINT_AAC:BOOL=OFF' "$GLINT_BUILD/CMakeCache.txt"; then
     GLINT_NEEDS_CONFIGURE=1
   else
     GLINT_CACHED_DEPLOYMENT=$(sed -n 's/^CMAKE_OSX_DEPLOYMENT_TARGET:STRING=//p' "$GLINT_BUILD/CMakeCache.txt" | head -1)
@@ -235,6 +236,7 @@ if [[ -d "$GLINT_DIR" ]]; then
   fi
   if [[ $GLINT_NEEDS_CONFIGURE == 1 ]]; then
     cmake -S "$GLINT_DIR" -B "$GLINT_BUILD" \
+      -DGLINT_AAC=OFF \
       -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
       -DCMAKE_OSX_ARCHITECTURES=arm64 >/dev/null

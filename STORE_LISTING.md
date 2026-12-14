@@ -131,11 +131,49 @@ Revisit privacy answers whenever network behavior or provider retention changes.
 - 7" tablet: 1200x1920
 - 10" tablet: 1600x2560
 
-### App Store (required per device)
-- iPhone 6.7" (1290x2796) — iPhone 15 Pro Max
-- iPhone 6.5" (1284x2778) — iPhone 14 Pro Max
-- iPhone 5.5" (1242x2208) — iPhone 8 Plus
-- iPad Pro 12.9" (2048x2732)
+### App Store (current App Store Connect requirements)
+App Store Connect scales the largest set down for the smaller sizes, so you
+only need one iPhone set and one iPad set:
+- **iPhone 6.9"**: 1320x2868 portrait. Upload to the 6.9" slot (`APP_IPHONE_67`).
+- **iPad 13"**: 2064x2752, or **12.9"** 2048x2732, portrait. Upload to the
+  13"/12.9" iPad Pro slot (`APP_IPAD_PRO_3GEN_129`).
+
+The older 6.7"/6.5"/5.5" iPhone sizes no longer need their own sets.
+
+### Where the screenshots live and how to regenerate them
+Captured screenshots are committed under `fastlane/screenshots/<locale>/`
+(`en-US`, `de-DE`, ...) and named `<flavor>_<device>_<locale>_NN_<screen>.png`,
+for example `full_iphone_en_02_history.png`.
+
+They come from `integration_test/screenshots_test.dart`. The test seeds the app
+(onboarding done, locale set, sample history) and renders every shot at the exact
+store size through `tester.view`, so any booted simulator of the right family
+works. The CI equivalent is `.github/workflows/screenshots.yml`. To capture
+locally, boot a simulator and run:
+
+```sh
+flutter test integration_test/screenshots_test.dart -d <simulator-udid> \
+  --dart-define=SHOT_DEVICE=iphone \
+  --dart-define=SHOT_LOCALE=en \
+  --dart-define=CW_FLAVOR=full --dart-define=SHOT_FLAVOR=full \
+  --dart-define=CW_LITE_DOWNLOADS=true \
+  --dart-define=SHOT_PREFIX=full_iphone_en \
+  --dart-define=SHOT_HOST_DIR="$PWD/fastlane/screenshots/en-US"
+```
+
+- `SHOT_DEVICE`: `iphone` (1320x2868), `ipad` (2064x2752), `ipad129`
+  (2048x2732) or `mac` (2880x1800, run with `-d macos`).
+- `SHOT_LOCALE`: `en` or `de`.
+- `SHOT_FLAVOR` / `CW_FLAVOR`: `full` or `lite`.
+- `SHOT_PREFIX`: the file-name prefix.
+- `SHOT_HOST_DIR`: the output folder. If the app cannot write there, the PNGs go
+  to `<system temp>/cw-shots/` inside the app's sandbox instead.
+
+Verify the sizes with `sips -g pixelWidth -g pixelHeight <file>` before uploading.
+
+The 1.0.1 upload used shots `01` (transcript), `02` (history), `04` (synthesize),
+`05` (models), `07` (translate) and `08` (settings) for iPhone (en) and 12.9" iPad
+(en, de). Shots `03` (transcribe) and `06` (music) were not uploaded.
 
 ### Suggested screenshot content
 1. Main transcription screen with audio waveform
@@ -209,3 +247,26 @@ The built-in model runtimes perform inference on-device. This listing and its
 screenshots contain no references to the providers identified in the prior
 review. Please advise whether further restrictions on local synthesis or
 local generative models are required for China mainland distribution.
+
+## German App Store listing (de-DE)
+
+Translation of the live en-US listing for the iOS app. App Store Connect does
+not accept a new localization once a version is submitted, so this goes in
+with the next version. The German iPad screenshots are in
+`fastlane/screenshots/de-DE`; iPhone falls back to the en-US set.
+
+**Name:** CrisperWeaver
+
+**Subtitle (27/30):** Offline-Transkription & TTS
+
+**Description:** Eine leistungsstarke, intuitive App für fortgeschrittene
+Spracherkennung und Sprachsynthese.
+
+**Keywords (95/100):** Transkription,Spracherkennung,offline,Diktat,Sprachausgabe,TTS,Whisper,Untertitel,Audio,Stimme
+
+**What's New (1.0.1):** CrisperWeaver unterstützt jetzt Cohere Transcribe 2.0
+und Transcribe 2.0 Nano. Lade eines der beiden Modelle unter „Modelle“
+herunter und transkribiere offline in 14 Sprachen, mit automatischer
+Spracherkennung und Wort-Zeitstempeln.
+
+**Support, marketing and privacy URLs:** the same as en-US.

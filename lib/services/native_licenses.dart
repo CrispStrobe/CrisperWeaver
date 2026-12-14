@@ -63,7 +63,7 @@ AND ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED. (BSD-3-Clause.)
 Source: https://gitlab.xiph.org/xiph/opus  https://gitlab.xiph.org/xiph/ogg''',
     );
 
-    // glint — clean-room MP3/AAC/Opus codec suite (bundled as glint.dll etc.)
+    // glint — clean-room MP3/Opus codec suite, built without AAC (bundled as glint.dll etc.)
     yield const LicenseEntryWithLineBreaks(
       ['glint (codec suite)'],
       '''MIT License. Copyright (c) 2026 glint contributors.

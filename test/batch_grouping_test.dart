@@ -21,13 +21,10 @@ void main() {
     });
 
     tearDown(() async {
+      // Every state change saves in the background. Deleting the folder while
+      // a save still writes into it fails with "Directory not empty".
+      await queue.whenPersisted();
       queue.dispose();
-      // Drain in-flight unawaited persist writes — _persist is fired
-      // fire-and-forget from every state mutation; without this
-      // settle the tempDir delete races them and fails with errno 66
-      // (Directory not empty) on POSIX or sharing-violation on
-      // Windows.
-      await Future<void>.delayed(const Duration(milliseconds: 50));
       if (await tempDir.exists()) {
         await tempDir.delete(recursive: true);
       }

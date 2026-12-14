@@ -1098,7 +1098,7 @@ Deadline if it ever applies: the Annex III obligations bind from
 Carried over from PLAN §13.3g. The 2026-08-01 revision recorded this as
 "not applicable — no MP3 export exists". **That was wrong**, and the
 2026-08-02 audit corrected it: `AudioEditService.exportEncoded` encodes
-MP3, AAC-LC and Opus through the bundled libglint. It has no UI caller, so
+MP3 and Opus (until 2026-12-14 also AAC-LC) through the bundled libglint. It has no UI caller, so
 nothing in the shipped app can reach it today — but a marking gap that
 exists only in unreachable code is a gap waiting for the day someone wires
 a button to it, and "no export path exists" was a claim about the codebase

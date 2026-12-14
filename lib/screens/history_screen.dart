@@ -14,6 +14,7 @@ import '../services/semantic_search_service.dart';
 import '../utils/file_utils.dart';
 import '../utils/responsive.dart';
 import '../widgets/root_aware_back_leading.dart';
+import '../widgets/segment_tag_icon.dart';
 
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
@@ -280,7 +281,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       return Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: FilterChip(
-                          label: Text('${tag.emoji} ${tag.label}'),
+                          avatar: Icon(tag.icon, size: 18),
+                          label: Text(tag.label),
                           selected: active,
                           onSelected: (selected) {
                             setState(() {
