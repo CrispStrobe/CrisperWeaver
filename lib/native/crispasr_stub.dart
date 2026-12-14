@@ -209,11 +209,15 @@ class StreamingUpdate {
   final double end;
   final int counter;
 
+  /// Length of the committed prefix of [text], or -1 when unknown.
+  final int committedLength;
+
   const StreamingUpdate({
     required this.text,
     required this.start,
     required this.end,
     required this.counter,
+    this.committedLength = -1,
   });
 
   @override
