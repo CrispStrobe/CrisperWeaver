@@ -17,8 +17,8 @@ the [GitHub releases page](https://github.com/CrispStrobe/CrisperWeaver/releases
 
 - AAC files (`.m4a`, `.aac`, `.mp4`) are now read with the operating system's
   decoder on macOS, iOS and Windows, as Android already did. The app no longer
-  bundles an AAC codec. On Linux, AAC needs ffmpeg or GStreamer with its AAC
-  plugin (`gstreamer1.0-libav` on Debian and Ubuntu). HE-AAC now plays its full
+  bundles an AAC codec. On Linux, AAC needs ffmpeg, or GStreamer with its tools and
+  AAC plugin (`gstreamer1.0-tools` and `gstreamer1.0-libav` on Debian and Ubuntu). HE-AAC now plays its full
   frequency range.
 
 ### Fixed
