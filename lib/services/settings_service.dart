@@ -202,13 +202,15 @@ class SettingsService {
 
   /// Add or replace a user HF repo entry (idempotent on the
   /// repoId+backend key).
-  void addHfUserRepo(String repoId, String backend, {String? displayPrefix}) {
+  void addHfUserRepo(String repoId, String backend,
+      {String? displayPrefix, String? kind}) {
     final list = List<Map<String, String>>.from(hfUserRepos)
       ..removeWhere((m) => m['repoId'] == repoId && m['backend'] == backend);
     final entry = <String, String>{'repoId': repoId, 'backend': backend};
     if (displayPrefix != null && displayPrefix.isNotEmpty) {
       entry['displayPrefix'] = displayPrefix;
     }
+    if (kind != null) entry['kind'] = kind;
     list.add(entry);
     hfUserRepos = list;
   }

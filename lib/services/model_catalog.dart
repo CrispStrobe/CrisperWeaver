@@ -8151,30 +8151,20 @@ abstract final class ModelCatalog {
     return codes.toList();
   }
 
-  /// Best-effort mapping from CrispASR backend id → catalog [ModelKind].
-  /// Falls back to ASR for unknown backends so they still show up in the
-  /// default Model Management view.
+  /// Best-effort mapping from CrispASR backend id → catalog [ModelKind]:
+  /// what the catalogue says about the backend's main models, then the
+  /// backends and aliases it has no model for. Falls back to ASR for
+  /// unknown backends so they still show up in the default Model
+  /// Management view.
   static ModelKind kindForBackend(String backend) {
-    const tts = {
-      'vibevoice-tts',
-      'qwen3-tts',
-      'kokoro',
-      'orpheus',
-      'chatterbox',
-      'indextts',
-      'f5-tts',
-      'dots-tts',
-      'moss-tts',
-      'omnivoice',
-      'irodori-tts',
-      'voxtral-tts',
-      'cosyvoice3-tts',
-    };
+    final catalogued = _catalogueKinds[backend];
+    if (catalogued != null) return catalogued;
+    const tts = {'f5', 'piper-tts', 'arktts', 'zonos3', 'confucius4-tts'};
     const punc = {'firered-punc', 'fullstop-punc'};
     const diarize = {'pyannote', 'wespeaker'};
     const vad = {'vad'};
     const lid = {'lid', 'titanet'};
-    const translate = {'m2m100', 'm2m100-wmt21', 'madlad'};
+    const translate = {'m2m-100', 'opus-mt', 't5', 'translate'};
     if (tts.contains(backend)) return ModelKind.tts;
     if (punc.contains(backend)) return ModelKind.punc;
     if (diarize.contains(backend)) return ModelKind.diarize;
@@ -8182,5 +8172,48 @@ abstract final class ModelCatalog {
     if (lid.contains(backend)) return ModelKind.lid;
     if (translate.contains(backend)) return ModelKind.translate;
     return ModelKind.asr;
+  }
+
+  static final Map<String, ModelKind> _catalogueKinds = () {
+    final out = <String, ModelKind>{};
+    void add(String backend, ModelKind kind) {
+      // Companion files share the backend id of the model they belong to.
+      if (kind == ModelKind.codec || kind == ModelKind.voice) return;
+      out.putIfAbsent(backend, () => kind);
+    }
+
+    for (final m in crispasrBackendModels.values) {
+      add(m.backend, m.kind);
+    }
+    for (final r in backendRepos.values) {
+      add(r.backend, r.kind);
+    }
+    return out;
+  }();
+
+  /// The backend for a repo added with `auto`, before any file is on disk.
+  /// [ggufArch] is the `general.architecture` Hugging Face reports.
+  ///
+  /// A translation model that is not one of CrispASR's own translators is
+  /// a translation LLM (Hunyuan-MT, …) and runs through the chat API.
+  /// Anything else gets the `whisper` placeholder; the downloaded file's
+  /// metadata corrects it.
+  static String backendForUserRepo(ModelKind? kind, String? ggufArch) {
+    const translators = {
+      'm2m100': 'm2m100',
+      'm2m_100': 'm2m100',
+      'marian': 'marian',
+      't5': 'madlad',
+    };
+    final arch = (ggufArch ?? '').toLowerCase();
+    if (kind == null || kind == ModelKind.translate) {
+      final native = translators[arch];
+      if (native != null) return native;
+    }
+    return switch (kind) {
+      ModelKind.translate => 'llm-translate',
+      ModelKind.chatLlm => 'chat',
+      _ => 'whisper',
+    };
   }
 }

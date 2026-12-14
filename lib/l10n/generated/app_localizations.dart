@@ -5266,6 +5266,24 @@ abstract class AppLocalizations {
   /// **'e.g. cstr/voxtral-mini-3b-2507-GGUF'**
   String get modelsHfRepoIdHint;
 
+  /// No description provided for @modelsHfRepoKindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model type'**
+  String get modelsHfRepoKindLabel;
+
+  /// No description provided for @modelsHfRepoKindHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the model is listed. Choose Translate to use it on the Translate screen.'**
+  String get modelsHfRepoKindHelper;
+
+  /// No description provided for @modelsHfRepoKindAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Detect from the model'**
+  String get modelsHfRepoKindAuto;
+
   /// No description provided for @modelsHfRepoBackendLabel.
   ///
   /// In en, this message translates to:
