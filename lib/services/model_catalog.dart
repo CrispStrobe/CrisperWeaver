@@ -1957,7 +1957,7 @@ abstract final class ModelCatalog {
     // Cohere Transcribe 2 — native word timestamps; needs CrispASR 0.8.57+.
     'cohere-transcribe-2-nano-q8_0': ModelDefinition(
       name: 'cohere-transcribe-2-nano-q8_0',
-      displayName: 'Cohere Transcribe 2 Nano (q8_0)',
+      displayName: 'Cohere Transcribe 2.0 Nano (q8_0)',
       fileName: 'cohere-transcribe-2-nano-q8_0.gguf',
       url:
           'https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2-nano-q8_0.gguf',
@@ -1970,7 +1970,7 @@ abstract final class ModelCatalog {
     ),
     'cohere-transcribe-2-q8_0': ModelDefinition(
       name: 'cohere-transcribe-2-q8_0',
-      displayName: 'Cohere Transcribe 2 2B (q8_0)',
+      displayName: 'Cohere Transcribe 2.0 (2B) (q8_0)',
       fileName: 'cohere-transcribe-2-q8_0.gguf',
       url:
           'https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2-q8_0.gguf',
@@ -6688,16 +6688,16 @@ abstract final class ModelCatalog {
       backend: 'cohere_v2',
       repoId: 'cstr/cohere-transcribe-2.0-GGUF',
       baseName: 'cohere-transcribe-2',
-      displayPrefix: 'Cohere Transcribe 2 2B',
-      description: 'High-accuracy ASR with word timestamps',
+      displayPrefix: 'Cohere Transcribe 2.0 (2B)',
+      description: 'Multilingual ASR with native word timestamps',
       defaultLanguages: langsCohere14,
     ),
     'cohere_v2-nano': BackendRepo(
       backend: 'cohere_v2',
       repoId: 'cstr/cohere-transcribe-2.0-nano-GGUF',
       baseName: 'cohere-transcribe-2-nano',
-      displayPrefix: 'Cohere Transcribe 2 Nano',
-      description: 'Fast ASR with word timestamps',
+      displayPrefix: 'Cohere Transcribe 2.0 Nano',
+      description: 'Compact multilingual ASR with native word timestamps',
       defaultLanguages: langsCohere14,
     ),
     'jais-asr': BackendRepo(
@@ -8156,6 +8156,7 @@ abstract final class ModelCatalog {
   /// the other.
   ///
   /// Resolution order:
+  ///   0. Whisper `.en` models are English-only, including quantized variants.
   ///   1. `def.languages` if non-empty.
   ///   2. Longest-prefix BackendRepo match: among repos with the
   ///      same `backend` field, pick the one whose `baseName` is
@@ -8180,6 +8181,9 @@ abstract final class ModelCatalog {
     required List<String> Function() expandAll,
   }) {
     if (def == null) return const [];
+    if (def.backend == 'whisper' && _whisperEnglishFile.hasMatch(def.fileName)) {
+      return const ['en'];
+    }
     var codes = def.languages;
     if (codes.isEmpty) {
       // Strip .gguf / .bin suffix from the filename so the prefix
@@ -8216,6 +8220,9 @@ abstract final class ModelCatalog {
     if (codes.contains('*')) return expandAll();
     return codes.toList();
   }
+
+  static final _whisperEnglishFile =
+      RegExp(r'^ggml-.+\.en(?:-[^.]+)?\.(?:bin|gguf)$');
 
   /// Best-effort mapping from CrispASR backend id → catalog [ModelKind]:
   /// what the catalogue says about the backend's main models, then the

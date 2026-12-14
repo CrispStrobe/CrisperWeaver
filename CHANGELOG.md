@@ -7,8 +7,6 @@ the [GitHub releases page](https://github.com/CrispStrobe/CrisperWeaver/releases
 
 ### Added
 
-- Cohere Transcribe 2 (2B) and Transcribe 2 Nano: 14 languages with word
-  timestamps. Needs the CrispASR update below.
 - Jais ASR: Arabic with dialect tags, plus English.
 - Canary 180M Flash: a compact, commercial-use multilingual ASR model for
   English, German, Spanish and French. The Models screen offers Q4_K_M for the
@@ -38,6 +36,11 @@ the [GitHub releases page](https://github.com/CrispStrobe/CrisperWeaver/releases
   by the default Android transcription path. Selecting different source and
   target languages for Canary therefore invokes translation instead of silently
   returning a same-language transcript.
+
+## [1.0.1] — 2026-12-07
+
+- Added on-device Cohere Transcribe 2.0 and Transcribe 2.0 Nano. Both offer
+  automatic language detection and native word timestamps in 14 languages.
 
 ## [0.14.3] — 2026-10-17
 

@@ -20,6 +20,9 @@
 // CrispASR dylib loaded. The cross-platform behavioural checks
 // (`backend_dispatch_test.dart`) cover the libcrispasr side.
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:crisper_weaver/services/model_service.dart';
@@ -278,8 +281,8 @@ void main() {
     });
   });
 
-  group('BackendRepo → static catalogue parity (#18 root cause)', () {
-    // Issue #18: models with a BackendRepo but no crispasrBackendModels
+  group('BackendRepo → bundled catalogue parity (#18 root cause)', () {
+    // Issue #18: models with a BackendRepo but no bundled catalogue
     // entry are invisible on fresh launch — they only appear after the
     // user visits Model Management and waits for the HF deep refresh.
     // This test catches the gap at CI time so it can't silently recur.
@@ -296,7 +299,7 @@ void main() {
       'data2vec-audio',    // same
     };
 
-    test('every non-lazy BackendRepo has ≥1 matching static catalogue entry',
+    test('every non-lazy BackendRepo has a matching bundled catalogue entry',
         () {
       // Merge both static catalogs — whisper models live in
       // whisperCppModels, everything else in crispasrBackendModels.
@@ -306,6 +309,11 @@ void main() {
         ...ModelCatalog.whisperCppModels,
       };
 
+      final baked = (jsonDecode(File('assets/models/catalog.json')
+              .readAsStringSync()) as List<dynamic>)
+          .cast<Map<String, dynamic>>()
+          .map(ModelDefinition.fromJson)
+          .toList();
       final orphaned = <String>[];
       for (final repoEntry in ModelCatalog.backendRepos.entries) {
         if (lazyOnlyBackendRepos.contains(repoEntry.key)) continue;
@@ -325,18 +333,22 @@ void main() {
             def.fileName.startsWith(repo.baseName) &&
             (def.backend == repo.backend ||
              def.backend.isEmpty));
-        if (!hasStaticEntry) {
+        final hasBakedEntry = baked.any((def) =>
+            def.backend == repo.backend &&
+            def.fileName.startsWith('${repo.baseName}-') &&
+            def.url.startsWith('https://huggingface.co/${repo.repoId}/'));
+        if (!hasStaticEntry && !hasBakedEntry) {
           orphaned.add(
               'BackendRepo[${repoEntry.key}] '
               '(backend=${repo.backend}, base=${repo.baseName}) '
-              'has no matching static catalogue entry — model '
+              'has no matching bundled catalogue entry — model '
               'will be invisible until Model Management deep refresh '
               '(issue #18 root cause)');
         }
       }
       expect(orphaned, isEmpty,
-          reason: 'BackendRepo entries without a static catalogue '
-              'counterpart. Either add a crispasrBackendModels entry '
+          reason: 'BackendRepo entries without a bundled catalogue '
+              'counterpart. Either add a bundled catalogue entry '
               '(so it shows on fresh launch) or add the repo key to '
               'lazyOnlyBackendRepos above with a justification:\n  '
               '${orphaned.join('\n  ')}');

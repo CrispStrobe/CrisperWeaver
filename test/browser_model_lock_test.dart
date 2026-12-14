@@ -17,7 +17,7 @@ void main() {
     final url =
         RegExp(r'^https://huggingface\.co/([^/]+/[^/]+)/resolve/([^/]+)/(.+)$');
     final missing = [
-      for (final m in catalogue.cast<Map>())
+      for (final m in catalogue.cast<Map<String, dynamic>>())
         if (m['kind'] == 'asr')
           if (url.firstMatch(m['url'] as String) case final u?)
             if (lock[u[1]] case final repo

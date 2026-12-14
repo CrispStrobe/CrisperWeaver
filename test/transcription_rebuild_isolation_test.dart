@@ -3,11 +3,14 @@ import 'package:crisper_weaver/engines/transcription_engine.dart';
 import 'package:crisper_weaver/l10n/generated/app_localizations.dart';
 import 'package:crisper_weaver/main.dart';
 import 'package:crisper_weaver/screens/transcription_screen.dart';
+import 'package:crisper_weaver/providers/transcription_screen_provider.dart';
 import 'package:crisper_weaver/services/audio_service.dart';
+import 'package:crisper_weaver/services/baked_catalog_loader.dart';
 import 'package:crisper_weaver/services/hotkey_service.dart';
 import 'package:crisper_weaver/services/model_service.dart';
 import 'package:crisper_weaver/services/settings_service.dart';
 import 'package:crisper_weaver/services/transcription_service.dart';
+import 'package:crisper_weaver/widgets/advanced_options_widget.dart';
 import 'package:crisper_weaver/widgets/transcription_output_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,6 +45,8 @@ class _Transcription extends TranscriptionService {
 }
 
 Future<ProviderContainer> _mount(WidgetTester tester) async {
+  await tester.runAsync(BakedCatalogLoader.load);
+  addTearDown(BakedCatalogLoader.reset);
   tester.view.physicalSize = const Size(650, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -72,6 +77,113 @@ Future<ProviderContainer> _mount(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('Cohere Nano language picker opens unfiltered and can select Auto',
+      (tester) async {
+    final container = await _mount(tester);
+    final screen = container.read(transcriptionScreenProvider.notifier);
+    const model = 'cohere-transcribe-2-nano-q4_k';
+    screen.setModelName(model);
+    screen.setLanguage('de');
+    screen.setShowAdvancedOptions(true);
+    container.read(advancedOptionsProvider.notifier).state =
+        const AdvancedOptions(sourceLanguage: 'ru');
+    await tester.pumpAndSettle();
+
+    final picker = find.byKey(const ValueKey('lang-picker-$model'));
+    final button =
+        find.descendant(of: picker, matching: find.byType(OutlinedButton));
+    await tester.ensureVisible(button);
+    expect(find.descendant(of: button, matching: find.text('Deutsch — German')),
+        findsOneWidget);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(ListTile, 'Auto-detect'), findsOneWidget);
+    final search = find.widgetWithText(TextField, 'Language');
+    await tester.enterText(search, 'Russian');
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'Русский — Russian'), findsNothing);
+    await tester.enterText(search, 'vi');
+    await tester.pumpAndSettle();
+    final vietnamese = find.widgetWithText(ListTile, 'Tiếng Việt — Vietnamese');
+    expect(vietnamese, findsOneWidget);
+    await tester.tap(vietnamese);
+    await tester.pumpAndSettle();
+    expect(container.read(transcriptionScreenProvider).language, 'vi');
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Auto-detect'));
+    await tester.pumpAndSettle();
+    expect(container.read(transcriptionScreenProvider).language, 'auto');
+
+    final decoding = find.text('Advanced decoding');
+    await tester.ensureVisible(decoding);
+    await tester.tap(decoding);
+    await tester.pumpAndSettle();
+    final source = find.ancestor(
+      of: find.text('Source language (override autodetect)'),
+      matching: find.byType(DropdownButtonFormField<String>),
+    );
+    final dropdown = tester.widget<DropdownButton<String>>(
+      find.descendant(of: source, matching: find.byType(DropdownButton<String>)),
+    );
+    expect(dropdown.value, '');
+    expect(dropdown.items!.map((item) => item.value), [
+      '', 'en', 'es', 'fr', 'de', 'it', 'pt', 'zh', 'ja', 'ko', 'ar', 'el',
+      'nl', 'pl', 'vi',
+    ]);
+
+    screen.setModelName('base.en');
+    await tester.pumpAndSettle();
+    final englishPicker = find.descendant(
+      of: find.byKey(const ValueKey('lang-picker-base.en')),
+      matching: find.byType(OutlinedButton),
+    );
+    await tester.ensureVisible(englishPicker);
+    await tester.tap(englishPicker);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'Auto-detect'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'English — English'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Deutsch — German'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('model picker lists downloaded models first in catalog order',
+      (tester) async {
+    final container = await _mount(tester);
+    final screen = container.read(transcriptionScreenProvider.notifier);
+    ModelInfo model(String name, bool downloaded) => ModelInfo(
+          name: name,
+          displayName: name,
+          size: '1 MB',
+          sizeBytes: 1000000,
+          isDownloaded: downloaded,
+          description: '',
+          modelType: ModelType.whisperCpp,
+        );
+    screen.setAvailableModels([
+      model('Remote first', false),
+      model('Installed first', true),
+      model('Remote second', false),
+      model('Installed second', true),
+    ]);
+    screen.setModelName('Installed first');
+    screen.setShowAdvancedOptions(true);
+    await tester.pumpAndSettle();
+
+    final section = find.widgetWithText(ExpansionTile, 'Model');
+    await tester.ensureVisible(section);
+    await tester.tap(find.descendant(of: section, matching: find.text('Model')));
+    await tester.pumpAndSettle();
+
+    double rowTop(String label) => tester.getTopLeft(find.text(label)).dy;
+    expect(rowTop('Installed first'), lessThan(rowTop('Installed second')));
+    expect(rowTop('Installed second'), lessThan(rowTop('Remote first')));
+    expect(rowTop('Remote first'), lessThan(rowTop('Remote second')));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   // KNOWN GAP — red, deliberately skipped rather than deleted.
   //
   // `TranscriptionScreen.build` watches the whole `transcriptionScreenProvider`

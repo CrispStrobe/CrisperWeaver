@@ -152,7 +152,7 @@ echo "==> native parallelism: $JOBS job(s)"
 # listing them here ensures build errors surface early.
 BACKEND_TARGETS=(
   # ASR
-  parakeet canary canary_qwen canary_ctc lfm2_audio qwen3_asr cohere
+  parakeet canary canary_qwen canary_ctc lfm2_audio qwen3_asr cohere cohere_v2
   granite_speech granite_nle nemotron gigaam sidon mini-omni2 higgs_stt
   voxtral voxtral4b voxtral_tts wav2vec2-ggml glm-asr kyutai-stt firered-asr
   funasr paraformer sensevoice omniasr
@@ -287,6 +287,21 @@ if [[ $CRISPEMBED_NEEDS_CONFIGURE == 1 ]]; then
 fi
 "$REPO_ROOT/scripts/check_build_load.sh"
 cmake --build "$CRISPEMBED_BUILD" $JOBS_FLAG --target crispembed-shared
+
+# CocoaPods still links Runner against the vendored ggml SONAMEs. If
+# CrispASR has a different ABI, build CrispEmbed's shared ggml at the
+# app's supported deployment target so those load commands stay valid.
+CRISPEMBED_GGML_MAJOR="$(sed -nE 's/^set\(GGML_VERSION_MAJOR ([0-9]+)\)$/\1/p' "$CRISPEMBED_DIR/ggml/CMakeLists.txt")"
+if [[ -n "$CRISPEMBED_GGML_MAJOR" && ! -f "$BUILDDIR/ggml/src/libggml.$CRISPEMBED_GGML_MAJOR.dylib" ]]; then
+  CRISPEMBED_GGML_BUILD="$CRISPEMBED_BUILD/ggml-shared"
+  cmake -S "$CRISPEMBED_DIR/ggml" -B "$CRISPEMBED_GGML_BUILD" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DCMAKE_OSX_ARCHITECTURES=arm64 \
+    -DBUILD_SHARED_LIBS=ON -DGGML_NATIVE=OFF -DGGML_BLAS=ON \
+    -DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON \
+    -DGGML_BUILD_TESTS=OFF -DGGML_BUILD_EXAMPLES=OFF
+  cmake --build "$CRISPEMBED_GGML_BUILD" $JOBS_FLAG --target ggml
+fi
 
 # ---------------------------------------------------------------------------
 # Step 3: flutter build

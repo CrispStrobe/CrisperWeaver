@@ -139,7 +139,7 @@ void main() {
       // Whisper is always built in.
       expect(backends, contains('whisper'),
           reason: 'libwhisper should always include the whisper backend');
-      // The 11 ASR backends we already shipped before this session.
+      // ASR backends the app relies on.
       // If the bundled libwhisper drops one, the CrisperWeaver UI
       // surfaces "Rebuild CrispASR with the X backend linked in" for
       // every model download — catch that here, fast.
@@ -149,6 +149,7 @@ void main() {
         'canary-ctc',
         'qwen3',
         'cohere',
+        'cohere_v2',
         'granite',
         'fastconformer-ctc',
         'voxtral',

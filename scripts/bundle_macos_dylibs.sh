@@ -160,17 +160,35 @@ for dep in $(external_deps); do
     "$FRAMEWORKS/libwhisper.dylib" 2>/dev/null || true
 done
 
-# Bundle every ggml shared library (incl. version aliases).
-#
-# ONE ggml for the whole bundle: libcrispembed.0.dylib was built against
-# ggml 0.10.2 and CrispASR ships 0.17.0, but both reference the same
-# @rpath/libggml*.0.dylib install names, so the two sets cannot coexist in
-# a flat Frameworks/ — CrispASR's wins and crispembed binds to it. Checked
-# at the symbol level: all 144 ggml imports of libcrispembed resolve
-# against the 0.17.0 set. Android/iOS sidestep this entirely (crispembed
-# links ggml statically there).
+# Bundle CrispASR's ggml with its install-name aliases.
 if [[ -d "$GGMLDIR" ]]; then
   find "$GGMLDIR" -name "libggml*.dylib" -exec cp -R {} "$FRAMEWORKS/" \;
+fi
+
+# CocoaPods links Runner against CrispEmbed's vendored ggml SONAMEs.
+# Preserve them when they differ from CrispASR's, even when the replacement
+# libcrispembed statically embeds ggml. When names coincide, use CrispASR's
+# copy, as previous releases did.
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+CRISPEMBED_LIBS=""
+for cand in \
+  "$REPO_ROOT/macos/Flutter/ephemeral/.symlinks/plugins/crispembed/macos/Libs" \
+  "${CRISPEMBED_DIR:-$REPO_ROOT/../CrispEmbed}/flutter/crispembed/macos/Libs"; do
+  if ls "$cand"/libcrispembed*.dylib >/dev/null 2>&1; then
+    CRISPEMBED_LIBS="$cand"
+    break
+  fi
+done
+if [[ -n "$CRISPEMBED_LIBS" ]]; then
+  for lib in "$CRISPEMBED_LIBS"/libggml*.[0-9]*.dylib; do
+    [[ -f "$lib" && ! -e "$FRAMEWORKS/${lib##*/}" ]] || continue
+    ggml_build="${CRISPEMBED_BUILD_DIR:-}/ggml-shared/src"
+    if [[ -n "${CRISPEMBED_BUILD_DIR:-}" && -d "$ggml_build" ]]; then
+      built="$(find "$ggml_build" -name "${lib##*/}" -print | head -1)"
+      if [[ -f "$built" ]]; then lib="$built"; fi
+    fi
+    cp -L "$lib" "$FRAMEWORKS/"
+  done
 fi
 
 # CrispEmbed (semantic transcript search + math OCR). Prefer the app-specific
@@ -187,13 +205,6 @@ if [[ -n "$CRISPEMBED_BUILT_LIB" ]]; then
   cp -L "$CRISPEMBED_BUILT_LIB" "$FRAMEWORKS/$CRISPEMBED_SONAME"
   echo "Bundled locally built $CRISPEMBED_SONAME"
 elif ! ls "$FRAMEWORKS"/libcrispembed*.dylib >/dev/null 2>&1; then
-  REPO_ROOT_EARLY="$(cd "$(dirname "$0")/.." && pwd)"
-  CRISPEMBED_LIBS=""
-  for cand in \
-    "$REPO_ROOT_EARLY/macos/Flutter/ephemeral/.symlinks/plugins/crispembed/macos/Libs" \
-    "${CRISPEMBED_DIR:-$(cd "$(dirname "$0")/../.." && pwd)/CrispEmbed}/flutter/crispembed/macos/Libs"; do
-    if ls "$cand"/libcrispembed*.dylib >/dev/null 2>&1; then CRISPEMBED_LIBS="$cand"; break; fi
-  done
   if [[ -n "$CRISPEMBED_LIBS" ]]; then
     find "$CRISPEMBED_LIBS" -maxdepth 1 -name "libcrispembed*.dylib" \
       -exec cp -L {} "$FRAMEWORKS/" \;
@@ -351,7 +362,6 @@ SIGN_IDENTITY="${CRISPERWEAVER_SIGN_IDENTITY:--}"
 # `codesign --entitlements` warns "unrecognized blob type" and
 # fails on CI. Choosing Debug vs Release from the .app path keeps
 # Release builds clean of hot-reload-only entries.
-REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 case "$APP" in
   *"/Release/"*) ENT_SRC="$REPO_ROOT/macos/Runner/Release.entitlements" ;;
   *)             ENT_SRC="$REPO_ROOT/macos/Runner/DebugProfile.entitlements" ;;
@@ -374,7 +384,7 @@ if command -v nm >/dev/null 2>&1; then
   echo "Backends linked into libwhisper.dylib:"
   nm -gU "$FRAMEWORKS/libwhisper.dylib" 2>/dev/null \
     | awk '{print $3}' \
-    | grep -oE '_(canary(_ctc)?|cohere|parakeet|qwen3_asr|qwen3_tts|granite_speech|voxtral4?b?|wav2vec2|kokoro|orpheus|vibevoice|moonshine(_streaming)?|omniasr|firered_(asr|vad|lid)|fireredpunc|glm_asr|kyutai_stt|mimo_(asr|tokenizer)|gemma4_e2b|silero_lid|ecapa_lid|marblenet_vad|pyannote_seg)_init(_from_file|_with_params)?$' \
+    | grep -oE '_(canary(_ctc)?|cohere(_v2)?|parakeet|qwen3_asr|qwen3_tts|granite_speech|voxtral4?b?|wav2vec2|kokoro|orpheus|vibevoice|moonshine(_streaming)?|omniasr|firered_(asr|vad|lid)|fireredpunc|glm_asr|kyutai_stt|mimo_(asr|tokenizer)|gemma4_e2b|silero_lid|ecapa_lid|marblenet_vad|pyannote_seg)_init(_from_file|_with_params)?$' \
     | sort -u \
     | sed 's/^_/  /' \
     | sed -E 's/_init(_from_file|_with_params)?$//' || true
