@@ -31,15 +31,25 @@ class ModelService {
   // Live-probed quants, keyed by model name (same as the hardcoded maps).
   // Merged with the static catalog in getWhisperCppModels().
   final Map<String, ModelDefinition> _discoveredModels = {};
+
+  /// Rows of [_discoveredModels] that come from a repo the user added:
+  /// the backend and kind asked for there (null = derived).
+  final Map<String, ({String backend, ModelKind? kind})> _userRepoModels = {};
   DateTime? _lastProbeAt;
 
   /// [dio] is injectable so tests can drive [probeHfRepoForBackend] and
   /// the other HF-API paths through a mock HttpClientAdapter without
   /// touching the network. Production callers omit it and get the
   /// default client.
-  ModelService(this._settingsService, {Dio? dio}) : _dio = dio ?? Dio() {
+  ModelService(this._settingsService,
+      {Dio? dio, this.detectBackend = crispasr_detect.detectBackendFromGguf})
+      : _dio = dio ?? Dio() {
     _configureDio();
   }
+
+  /// Reads a GGUF's CrispASR backend from its metadata. Replaced in tests,
+  /// which have no native library.
+  final String? Function(String path) detectBackend;
 
   void _configureDio() {
     if (!BuildFlavor.allowModelDownloads) {
@@ -398,9 +408,21 @@ class ModelService {
     if (backend.isEmpty) return;
     final def = lookupDefinition(name);
     if (def == null || def.backend == backend) return;
-    _discoveredModels[name] = def.copyWith(backend: backend);
+    _discoveredModels[name] = _withBackend(def, backend);
     Log.instance.i('model', 'backend override from GGUF metadata',
         fields: {'model': name, 'from': def.backend, 'to': backend});
+  }
+
+  /// [def] with the [backend] its file turned out to need. A row from a
+  /// user-added repo changes category with it, unless the user chose one.
+  ModelDefinition _withBackend(ModelDefinition def, String backend) {
+    final user = _userRepoModels[def.name];
+    return def.copyWith(
+      backend: backend,
+      kind: user == null
+          ? null
+          : user.kind ?? ModelCatalog.kindForBackend(backend),
+    );
   }
 
   /// PLAN §5.4 — the recommended "start here" model for [backend], or
@@ -459,11 +481,15 @@ class ModelService {
   /// backend the user picks (mirrors `crispasr --hf-repo OWNER/REPO`
   /// on the CLI side).
   ///
+  /// [backend] may be `auto`. [kind] is the category the user chose; null
+  /// derives it from the backend.
+  ///
   /// Returns the discovered models. Throws on network / 404 / private
   /// repo so the UI can surface a meaningful error to the user.
   Future<List<ModelDefinition>> probeHfRepoForBackend({
     required String repoId,
     required String backend,
+    ModelKind? kind,
     String? displayPrefix,
     bool persist = true,
   }) async {
@@ -484,6 +510,11 @@ class ModelService {
     }
     final siblings = ((resp.data as Map)['siblings'] as List?) ?? const [];
     final prefix = displayPrefix ?? repoIdTrimmed.split('/').last;
+    final gguf = (resp.data as Map)['gguf'];
+    final arch = gguf is Map ? gguf['architecture'] : null;
+    final initialBackend = backend == 'auto'
+        ? ModelCatalog.backendForUserRepo(kind, arch is String ? arch : null)
+        : backend;
     final out = <ModelDefinition>[];
     for (final raw in siblings) {
       if (raw is! Map) continue;
@@ -506,7 +537,8 @@ class ModelService {
       // file with the same stem don't clobber each other in
       // _discoveredModels.
       final nameKey = '${repoIdTrimmed.replaceAll('/', '__')}--$stem';
-      final def = ModelDefinition(
+      _userRepoModels[nameKey] = (backend: backend, kind: kind);
+      var def = ModelDefinition(
         name: nameKey,
         displayName: '$prefix · $stem',
         fileName: fname,
@@ -515,8 +547,25 @@ class ModelService {
         checksum: '',
         description: '$prefix · $stem — ${_formatSize(sizeBytes)}',
         quantization: quant,
-        backend: backend,
+        backend: initialBackend,
+        kind: kind ?? ModelCatalog.kindForBackend(initialBackend),
       );
+      // Already downloaded (a restart replays the repo): the file says
+      // which backend it needs, as it did after the download.
+      if (fname.endsWith('.gguf')) {
+        try {
+          final local = path.join(whisperCppDir(), fname);
+          final detected =
+              File(local).existsSync() ? detectBackend(local) : null;
+          if (detected != null && detected.isNotEmpty) {
+            def = _withBackend(def, detected);
+          }
+        } catch (e, st) {
+          // Non-fatal — keep the stored backend.
+          Log.instance
+              .d('model', 'detectBackendFromGguf skipped', error: e, stack: st);
+        }
+      }
       _discoveredModels[nameKey] = def;
       out.add(def);
     }
@@ -529,7 +578,7 @@ class ModelService {
     // itself is re-probing (persist: false) to avoid pointless writes.
     if (persist && out.isNotEmpty) {
       _settingsService.addHfUserRepo(repoIdTrimmed, backend,
-          displayPrefix: displayPrefix);
+          displayPrefix: displayPrefix, kind: kind?.name);
     }
     return out;
   }
@@ -540,8 +589,12 @@ class ModelService {
   void removeUserHfRepo({required String repoId, required String backend}) {
     final repoIdTrimmed = repoId.trim();
     final keyPrefix = '${repoIdTrimmed.replaceAll('/', '__')}--';
-    _discoveredModels.removeWhere(
-        (name, def) => name.startsWith(keyPrefix) && def.backend == backend);
+    // By the backend asked for: the file's metadata may have changed the row's.
+    _userRepoModels.removeWhere((name, user) {
+      if (!name.startsWith(keyPrefix) || user.backend != backend) return false;
+      _discoveredModels.remove(name);
+      return true;
+    });
     _settingsService.removeHfUserRepo(repoIdTrimmed, backend);
     Log.instance.i('model', 'removeUserHfRepo',
         fields: {'repo': repoIdTrimmed, 'backend': backend});
@@ -566,6 +619,7 @@ class ModelService {
           await probeHfRepoForBackend(
             repoId: repoId,
             backend: backend,
+            kind: ModelKind.values.asNameMap()[r['kind']],
             displayPrefix: r['displayPrefix'],
             persist: false,
           );
@@ -958,7 +1012,7 @@ class ModelService {
       // transcription / synthesis calls dispatch to the right engine.
       if (localPath.endsWith('.gguf')) {
         try {
-          final detected = crispasr_detect.detectBackendFromGguf(localPath);
+          final detected = detectBackend(localPath);
           if (detected != null &&
               detected.isNotEmpty &&
               detected != modelDef.backend) {
@@ -966,7 +1020,7 @@ class ModelService {
                 'model',
                 'auto-detected backend "$detected" for $modelName '
                     '(was "${modelDef.backend}")');
-            final patched = modelDef.copyWith(backend: detected);
+            final patched = _withBackend(modelDef, detected);
             _discoveredModels[modelName] = patched;
           }
         } catch (e, st) {

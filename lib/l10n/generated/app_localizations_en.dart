@@ -3154,6 +3154,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelsHfRepoIdHint => 'e.g. cstr/voxtral-mini-3b-2507-GGUF';
 
   @override
+  String get modelsHfRepoKindLabel => 'Model type';
+
+  @override
+  String get modelsHfRepoKindHelper =>
+      'Where the model is listed. Choose Translate to use it on the Translate screen.';
+
+  @override
+  String get modelsHfRepoKindAuto => 'Detect from the model';
+
+  @override
   String get modelsHfRepoBackendLabel => 'Backend';
 
   @override

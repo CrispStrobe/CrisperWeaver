@@ -23,6 +23,11 @@ the [GitHub releases page](https://github.com/CrispStrobe/CrisperWeaver/releases
 
 ### Fixed
 
+- Models added from a Hugging Face repo were always listed under speech
+  recognition, so a translation model never appeared on the Translate screen.
+  The dialog now asks for a model type (or detects it), and the type is kept
+  after the download and across restarts. Translation LLMs such as Hunyuan-MT
+  can be added this way too (#48).
 - Speech-translation target languages now reach the worker-isolate session used
   by the default Android transcription path. Selecting different source and
   target languages for Canary therefore invokes translation instead of silently
