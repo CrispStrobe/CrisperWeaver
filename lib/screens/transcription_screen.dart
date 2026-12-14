@@ -2265,6 +2265,7 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen> {
             child: TranscriptionOutputWidget(
               segments: appState.segments,
               currentTranscription: appState.currentTranscription,
+              liveCommittedText: appState.liveCommittedText,
             ),
           ),
         ],

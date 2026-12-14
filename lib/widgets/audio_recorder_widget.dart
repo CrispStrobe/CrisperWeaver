@@ -444,7 +444,8 @@ class _AudioRecorderWidgetState extends ConsumerState<AudioRecorderWidget>
       // every commit — replace the current "transcription" rather than
       // append, so the user sees the latest decoder pass instead of a
       // duplicated growing string.
-      appNotifier.replaceLiveStreamingText(seg.text);
+      appNotifier.replaceLiveStreamingText(seg.text,
+          committed: seg.metadata['committedText'] as String? ?? '');
     }, onError: (Object e, StackTrace st) {
       Log.instance.w('mic-stream', 'transcribeStream failed', error: e, stack: st);
     });
@@ -539,7 +540,8 @@ class _AudioRecorderWidgetState extends ConsumerState<AudioRecorderWidget>
     final appNotifier = ref.read(appStateProvider.notifier);
     appNotifier.startTranscription();
     _streamSub = segStream.listen(
-      (seg) => appNotifier.replaceLiveStreamingText(seg.text),
+      (seg) => appNotifier.replaceLiveStreamingText(seg.text,
+          committed: seg.metadata['committedText'] as String? ?? ''),
       onError: (Object e, StackTrace st) {
         Log.instance.w('sysaudio',
             'transcribeStream failed', error: e, stack: st);
