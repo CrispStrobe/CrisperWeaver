@@ -422,6 +422,18 @@ void main() {
         // clip gave 57% on one run and 100% on another — not evidence.)
         'hojo-asr',
 
+        // New in CrispASR 0.8.49-0.8.59 without a surface in the app:
+        // source separation (mini-bs-roformer, scnet), noise removal
+        // (voice-isolator) and voice conversion (meanvc2; see rvc-svc).
+        'mini-bs-roformer',
+        'scnet',
+        'voice-isolator',
+        'meanvc2',
+        // TTS not yet tried through the app's session path. arktts
+        // (Audio8) is also CC-BY-NC.
+        'arktts',
+        'zonos3',
+
         // Current CrispASR exposes Hikari, but its model has not been
         // published in the registry. It accepts English source audio only.
         'hikari',

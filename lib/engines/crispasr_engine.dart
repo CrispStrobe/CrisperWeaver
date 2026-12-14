@@ -1426,8 +1426,8 @@ class CrispASREngine implements TranscriptionEngine {
       words: raw.words
           ?.map((w) => TranscriptionWord(
                 word: w.word,
-                startTime: w.startTime + offsetSeconds,
-                endTime: w.endTime + offsetSeconds,
+                startTime: w.startTime < 0 ? -1 : w.startTime + offsetSeconds,
+                endTime: w.endTime < 0 ? -1 : w.endTime + offsetSeconds,
                 confidence: w.confidence,
               ))
           .toList(),
@@ -1510,8 +1510,8 @@ class CrispASREngine implements TranscriptionEngine {
       words: raw.words
           ?.map((w) => TranscriptionWord(
                 word: w.word,
-                startTime: w.startTime + offsetSeconds,
-                endTime: w.endTime + offsetSeconds,
+                startTime: w.startTime < 0 ? -1 : w.startTime + offsetSeconds,
+                endTime: w.endTime < 0 ? -1 : w.endTime + offsetSeconds,
                 confidence: w.confidence,
               ))
           .toList(),
