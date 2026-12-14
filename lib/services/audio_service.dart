@@ -12,6 +12,7 @@ import 'package:path/path.dart' as path;
 import 'package:http/http.dart' as http;
 
 import 'audio_prefetch_service.dart';
+import '../native/system_audio.dart';
 import 'glint_codec_service.dart';
 import 'log_service.dart';
 import 'settings_service.dart';
@@ -327,8 +328,34 @@ class AudioService {
 
     final ext = path.extension(audioFile.path).toLowerCase();
 
+    // The operating system's decoder for AAC: the app bundles none. Media
+    // Foundation on Windows, AudioToolbox on macOS/iOS; Android and Linux
+    // have their own fallbacks below.
+    if (systemAudioAvailable &&
+        const {'.m4a', '.m4b', '.aac', '.mp4', '.wma'}.contains(ext)) {
+      try {
+        final dec = await systemAudioDecode(audioFile.path);
+        done(extra: {
+          'via': 'system',
+          'samples': dec.mono.length,
+          'sr': dec.sampleRate,
+          'format': ext,
+        });
+        return WavData(
+          samples: dec.mono,
+          sampleRate: dec.sampleRate,
+          channels: 1,
+        );
+      } catch (e, st) {
+        Log.instance.w('audio', 'system decode failed, falling back',
+            error: e,
+            stack: st,
+            fields: {'file': path.basename(audioFile.path), 'format': ext});
+      }
+    }
+
     // On-device glint decode for compressed formats the miniaudio build
-    // may lack (mp3 / aac / opus / ogg) — no external ffmpeg required.
+    // may lack (mp3 / opus / ogg) — no external ffmpeg required.
     // Preferred over the ffmpeg/MediaCodec fallbacks below when the
     // bundled libglint is present; on failure we fall through to them.
     if (GlintCodecService.isAvailable &&
@@ -360,7 +387,7 @@ class AudioService {
     // webm, m4a/aac). Convert to 16 kHz mono WAV via pipe. Falls
     // through to the Android MediaCodec fallback (on Android) or
     // the Dart WAV parser when ffmpeg isn't installed.
-    if (const {'.opus', '.webm', '.m4a', '.aac', '.mp4', '.wma'}
+    if (const {'.opus', '.webm', '.m4a', '.m4b', '.aac', '.mp4', '.wma'}
         .contains(ext)) {
       try {
         final result = await Process.run('ffmpeg', [
@@ -395,12 +422,47 @@ class AudioService {
       }
     }
 
+    // Linux without ffmpeg: many desktops have GStreamer's codecs.
+    if (Platform.isLinux &&
+        const {'.m4a', '.m4b', '.aac', '.mp4', '.wma'}.contains(ext)) {
+      final tmpWav = File('${audioFile.path}.gst.wav');
+      // gst-launch parses its arguments itself.
+      String quoted(String s) =>
+          '"${s.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
+      try {
+        final result = await Process.run('gst-launch-1.0', [
+          '-q',
+          'filesrc', 'location=${quoted(audioFile.path)}', '!',
+          'decodebin', '!', 'audioconvert', '!', 'audioresample', '!',
+          'audio/x-raw,format=S16LE,channels=1,rate=16000', '!',
+          'wavenc', '!', 'filesink', 'location=${quoted(tmpWav.path)}',
+        ]);
+        if (result.exitCode == 0) {
+          final wav = await _basicWavProcessing(tmpWav);
+          done(extra: {
+            'via': 'gstreamer',
+            'samples': wav.samples.length,
+            'sr': wav.sampleRate,
+            'format': ext,
+          });
+          return wav;
+        }
+      } catch (e) {
+        Log.instance.d('audio', 'GStreamer not available',
+            fields: {'err': '$e'});
+      } finally {
+        try {
+          await tmpWav.delete();
+        } catch (_) {}
+      }
+    }
+
     // Android MediaCodec fallback — Android can decode opus/m4a/aac/webm
     // natively via MediaExtractor + MediaCodec. This covers the case where
     // the CrispASR .so was built without CRISPASR_HAVE_OPUS and ffmpeg is
     // unavailable (i.e. every stock Android device).
     if (Platform.isAndroid &&
-        const {'.opus', '.webm', '.m4a', '.aac', '.mp4', '.wma'}
+        const {'.opus', '.webm', '.m4a', '.m4b', '.aac', '.mp4', '.wma'}
             .contains(ext)) {
       try {
         final wavBytes = await _decodeViaMediaCodec(audioFile.path);
@@ -492,8 +554,8 @@ class AudioService {
       // still here, the format is genuinely unsupported.
       throw const AudioProcessingException(
         'Unsupported audio format. CrisperWeaver decodes WAV, MP3, '
-        'FLAC, OGG, Opus, and WebM natively. For M4A/AAC/WMA, '
-        'convert to WAV or MP3 first.',
+        'FLAC, OGG, Opus, and WebM natively, and M4A/AAC/WMA through the '
+        'system (on Linux: install ffmpeg). Or convert to WAV or MP3 first.',
       );
     }
 

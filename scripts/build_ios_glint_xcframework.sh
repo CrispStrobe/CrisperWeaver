@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Build glint.xcframework (iOS device + simulator slices) for on-device
-# MP3 / AAC-LC / Opus encode+decode. glint's Dart loader uses
+# MP3 / Opus encode+decode. glint's Dart loader uses
 # `DynamicLibrary.process()` on iOS, so the framework only needs to be
 # LINKED into Runner (scripts/wire_ios_glint.rb does that) — at launch
 # dyld loads it and its `glint_*` symbols become visible to process().
@@ -54,6 +54,7 @@ build_slice() {
     -DCMAKE_OSX_DEPLOYMENT_TARGET="$IOS_MIN_OS_VERSION" \
     -DCMAKE_BUILD_TYPE=Release \
     -DGLINT_MODE="$GLINT_MODE" \
+    -DGLINT_AAC=OFF \
     -DCMAKE_XCODE_ATTRIBUTE_ONLY_ACTIVE_ARCH=NO \
     >/dev/null
   cmake --build "$bdir" --config Release --target glint_static >/dev/null

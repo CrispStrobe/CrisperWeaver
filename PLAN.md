@@ -521,8 +521,8 @@ The same unified dispatcher is shared with the Python (`crispasr.Session`) and R
 | Inbound share (audio → app)                | ✅ Android intent filters, iOS doc types, macOS UTI open-in           |
 | Desktop drag-and-drop                      | ✅ `desktop_drop` on transcription screen                             |
 | Audio decoding (WAV / MP3 / FLAC)          | ✅ `crispasr_audio_load` FFI via miniaudio — no ffmpeg dep            |
-| Compressed decode (MP3 / AAC / Opus)       | ✅ on-device via bundled `libglint` (§5.1.11) — tried before the ffmpeg/MediaCodec fallbacks, graceful WAV fallback when absent |
-| Compressed export (MP3 / AAC / Opus)       | ✅ `GlintCodecService` / `AudioEditService.exportEncoded` via `libglint` — no external ffmpeg (§5.1.11) |
+| Compressed decode (MP3 / Opus; AAC)        | ✅ MP3/Opus via bundled `libglint` (§5.1.11), AAC via the operating system's decoder (`lib/native/system_audio.dart`) — tried before the ffmpeg/MediaCodec fallbacks, graceful WAV fallback when absent |
+| Compressed export (MP3 / Opus)             | ✅ `GlintCodecService` / `AudioEditService.exportEncoded` via `libglint` — no external ffmpeg (§5.1.11) |
 | Word-level timestamps (Whisper)            | ✅ via CrispASR 0.2.0                                                 |
 | Language auto-detect (Whisper)             | ✅ via CrispASR 0.2.0 `crispasr_detect_language`                      |
 | VAD (Silero) — end to end                  | ✅ shipped in v0.1.7 via CrispASR 0.4.4 `crispasr_session_transcribe_vad`; single Advanced Options toggle, Silero GGUF bundled as asset, whisper + session paths both wired |

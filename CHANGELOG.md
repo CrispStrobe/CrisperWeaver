@@ -13,6 +13,14 @@ the [GitHub releases page](https://github.com/CrispStrobe/CrisperWeaver/releases
   EN↔DE/ES/FR speech-translation option. Additional upstream quantizations are
   discoverable through the Hugging Face refresh.
 
+### Changed
+
+- AAC files (`.m4a`, `.aac`, `.mp4`) are now read with the operating system's
+  decoder on macOS, iOS and Windows, as Android already did. The app no longer
+  bundles an AAC codec. On Linux, AAC needs ffmpeg or GStreamer with its AAC
+  plugin (`gstreamer1.0-libav` on Debian and Ubuntu). HE-AAC now plays its full
+  frequency range.
+
 ### Fixed
 
 - Speech-translation target languages now reach the worker-isolate session used

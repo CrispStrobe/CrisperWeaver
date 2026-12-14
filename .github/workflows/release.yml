@@ -63,7 +63,7 @@ env:
   GLINT_REPO: CrispStrobe/glint
   # NB glint uses a per-package tag scheme; the bare `vX.Y.Z` tags are a
   # stale legacy series (v0.9.0 still carries Dart package 0.1.0).
-  GLINT_REF: 77738f3ed9b15f627196cc5bbd7f6406814ba2fb
+  GLINT_REF: b4b3f45fcb92955b80d3b0b184822538ca99775f
 
 jobs:
   # Fail fast rather than publishing a release under a branch name. Belt
@@ -163,6 +163,7 @@ jobs:
         working-directory: repos/glint
         run: |
           cmake -B build -DCMAKE_BUILD_TYPE=Release \
+            -DGLINT_AAC=OFF \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
             -DCMAKE_OSX_ARCHITECTURES=arm64
           cmake --build build --config Release --parallel 2 --target glint_shared
@@ -539,9 +540,11 @@ jobs:
       - name: Build libglint.so (codec suite)
         working-directory: repos/glint
         run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DGLINT_AAC=OFF
           cmake --build build --config Release --parallel --target glint_shared
           ls -lh build/libglint.so
+          # AAC comes from the operating system; none may be bundled.
+          python3 -c "import ctypes; assert ctypes.CDLL('build/libglint.so').glint_has_aac() == 0"
 
       - name: Enable Linux desktop + pub get
         working-directory: repos/CrisperWeaver
@@ -569,7 +572,7 @@ jobs:
           # Single self-contained shared lib (ggml + all backends linked in)
           cp ../CrispASR/build/src/libcrispasr.so "$BUNDLE/lib/libwhisper.so"
           ln -sf libwhisper.so "$BUNDLE/lib/libcrispasr.so"
-          # glint codec (MP3/AAC/Opus) — self-contained, drop beside libwhisper.
+          # glint codec (MP3/Opus) — self-contained, drop beside libwhisper.
           cp ../glint/build/libglint.so "$BUNDLE/lib/libglint.so"
           # libcrispasr.so needs libonnxruntime.so.1 (its SONAME) beside it;
           # the library's rpath is $ORIGIN.
@@ -895,7 +898,8 @@ jobs:
             -DANDROID_ABI=arm64-v8a \
             -DANDROID_PLATFORM=android-24 \
             -DCMAKE_BUILD_TYPE=Release \
-            -DGLINT_MODE=fixed
+            -DGLINT_MODE=fixed \
+            -DGLINT_AAC=OFF
           cmake --build build-android/arm64-v8a --parallel --target glint_shared
           ls -lh build-android/arm64-v8a/libglint.so
 
@@ -906,7 +910,7 @@ jobs:
           mkdir -p "$DEST"
           cp ../CrispASR/build-android/arm64-v8a/src/libcrispasr.so "$DEST/libwhisper.so"
           cp "$DEST/libwhisper.so" "$DEST/libcrispasr.so"
-          # glint codec (MP3/AAC/Opus) — self-contained, NEEDs only the
+          # glint codec (MP3/Opus) — self-contained, NEEDs only the
           # libc++_shared.so staged below.
           cp ../glint/build-android/arm64-v8a/libglint.so "$DEST/libglint.so"
           # libcrispasr.so is C++ and NEEDs libc++_shared.so — without it
@@ -1511,7 +1515,7 @@ jobs:
         working-directory: repos/glint
         shell: pwsh
         run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DGLINT_AAC=OFF
           cmake --build build --config Release --parallel --target glint_shared
           Get-ChildItem build -Recurse -Filter glint.dll | Select-Object FullName, Length
 

@@ -1,7 +1,10 @@
-// GlintCodecService — on-device MP3 / AAC-LC / Opus encode + decode via
+// GlintCodecService — on-device MP3 / Opus encode + decode via
 // the bundled `libglint` (clean-room codec suite). This is what lets the
-// app export compressed audio and import `.mp3` / `.aac` / `.opus` files
+// app export compressed audio and import `.mp3` / `.opus` files
 // without shelling out to an external ffmpeg binary.
+//
+// glint is built with GLINT_AAC=OFF: the app bundles no AAC codec and reads
+// AAC files with the system's decoder (lib/native/system_audio.dart).
 //
 // Everything degrades gracefully: when `libglint` isn't bundled on the
 // running platform (or on web), [isAvailable] is false and callers fall
@@ -23,17 +26,16 @@ class GlintFormat {
 
   final glint.GlintCodec codec;
 
-  /// File extension without the leading dot (`mp3` / `aac` / `opus`).
+  /// File extension without the leading dot (`mp3` / `opus`).
   final String extension;
 
   /// Human-facing label for a format picker.
   final String label;
 
   static const mp3 = GlintFormat(glint.GlintCodec.mp3, 'mp3', 'MP3');
-  static const aac = GlintFormat(glint.GlintCodec.aac, 'aac', 'AAC');
   static const opus = GlintFormat(glint.GlintCodec.opus, 'opus', 'Opus');
 
-  static const all = <GlintFormat>[mp3, aac, opus];
+  static const all = <GlintFormat>[mp3, opus];
 }
 
 class GlintCodecService {
@@ -46,7 +48,7 @@ class GlintCodecService {
   /// The file extensions this service can decode on-device when
   /// available (format is auto-detected from the header, so the list is
   /// advisory for UI file filters).
-  static const decodableExtensions = <String>['mp3', 'aac', 'opus', 'ogg'];
+  static const decodableExtensions = <String>['mp3', 'opus', 'ogg'];
 
   /// Encode interleaved float PCM (±1.0, 1–2 channels) at [sampleRate]
   /// to a complete compressed stream. glint auto-resamples to a
@@ -100,7 +102,7 @@ class GlintCodecService {
     return file;
   }
 
-  /// Decode a compressed stream (MP3 / AAC-LC / Ogg-Opus, auto-detected)
+  /// Decode a compressed stream (MP3 / Ogg-Opus, auto-detected)
   /// to interleaved float PCM. [rate] resamples the output (0 = native).
   /// Throws when the codec is unavailable or the input can't be decoded.
   glint.GlintDecodedAudio decodeBytes(Uint8List bytes, {int rate = 0}) {

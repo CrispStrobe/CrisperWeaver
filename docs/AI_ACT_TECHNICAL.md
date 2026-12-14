@@ -87,7 +87,7 @@ v0.17.8, glint_audio v0.11.0.
   engine, accessed via Dart FFI.
 - **CrispEmbed** (path dependency): C++ text/vision embedding engine,
   accessed via Dart FFI.
-- **glint_audio** (path dependency): C codec suite for MP3/AAC/Opus
+- **glint_audio** (path dependency): C codec suite for MP3/Opus (built without its AAC codec)
   decode, accessed via Dart FFI.
 - **HuggingFace** (optional network): GGUF model downloads over HTTPS.
   Also hosts the optional cloud-transcription Space.

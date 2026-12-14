@@ -105,7 +105,7 @@ if [[ -n "$ORT_ROOT" && -d "$ORT_ROOT/lib" ]]; then
   echo "Bundled ONNX Runtime from $ORT_ROOT"
 fi
 
-# glint codec library (on-device MP3 / AAC-LC / Opus). Self-contained
+# glint codec library (on-device MP3 / Opus). Self-contained
 # (only libc/libm/libstdc++), so a plain copy into the bundle's lib/ dir
 # resolves it like libwhisper ($ORIGIN/lib is on the rpath). Non-fatal —
 # the app falls back to WAV/ffmpeg at runtime when it's absent.
@@ -118,7 +118,7 @@ if [[ -n "$GLINT_SO" ]]; then
   cp -L "$GLINT_SO" "$LIBDIR/libglint.so"
   echo "Bundled libglint from $GLINT_SO"
 else
-  echo "warn: libglint.so not found under $GLINT_DIR; MP3/AAC/Opus codec disabled (app falls back to WAV/ffmpeg)" >&2
+  echo "warn: libglint.so not found under $GLINT_DIR; MP3/Opus codec disabled (app falls back to WAV/ffmpeg)" >&2
 fi
 
 echo "Bundled .so files:"

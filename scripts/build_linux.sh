@@ -157,16 +157,16 @@ fi
 
 # ---------------------------------------------------------------------------
 # Step 2c: build the glint codec library (libglint.so) for on-device
-# MP3 / AAC-LC / Opus. Self-contained, so a plain Release cmake build is
+# MP3 / Opus, without its AAC codec (GLINT_AAC=OFF). Self-contained, so a plain Release cmake build is
 # all it needs. Non-fatal: without it the app falls back to WAV/ffmpeg.
 # ---------------------------------------------------------------------------
 GLINT_DIR="${GLINT_DIR:-$(cd "$REPO_ROOT/.." && pwd)/glint}"
 if [[ -d "$GLINT_DIR" ]]; then
   echo "==> build libglint.so"
   GLINT_BUILD="$GLINT_DIR/build"
-  if [[ $REBUILD_CMAKE == 1 || ! -f "$GLINT_BUILD/CMakeCache.txt" ]]; then
-    cmake -S "$GLINT_DIR" -B "$GLINT_BUILD" -DCMAKE_BUILD_TYPE=Release >/dev/null
-  fi
+  # Always configured, so that a build from before GLINT_AAC=OFF is updated.
+  cmake -S "$GLINT_DIR" -B "$GLINT_BUILD" -DCMAKE_BUILD_TYPE=Release \
+    -DGLINT_AAC=OFF >/dev/null
   cmake --build "$GLINT_BUILD" $JOBS_FLAG --target glint_shared 2>&1 \
     | grep -E "(Built target|Linking|error:|Error)" || true
   [[ -f "$GLINT_BUILD/libglint.so" ]] && echo "  ✓ libglint.so built" \
