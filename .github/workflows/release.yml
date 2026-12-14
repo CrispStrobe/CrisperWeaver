@@ -373,14 +373,14 @@ jobs:
           echo "$MAC_DIST_P12" | base64 --decode > "$RUNNER_TEMP/mac_dist.p12"
           security import "$RUNNER_TEMP/mac_dist.p12" -k "$KEYCHAIN" \
             -P "$MAC_DIST_P12_PASSWORD" -A -t cert -f pkcs12
-          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+          security set-key-partition-list -S apple-tool:,apple:,codesign:,productsign: \
             -s -k "" "$KEYCHAIN" >/dev/null
           security list-keychains -d user -s "$KEYCHAIN" \
             $(security list-keychains -d user | tr -d '"')
           mkdir -p "$RUNNER_TEMP/profiles"
           echo "$MAC_PROFILE_BASE64" | base64 --decode \
             > "$RUNNER_TEMP/profiles/CrisperWeaver_MacAppStore.provisionprofile"
-          security find-identity -v -p codesigning "$KEYCHAIN"
+          security find-identity -v "$KEYCHAIN"
           echo "signing_ready=true" >> "$GITHUB_OUTPUT"
 
       # altool resolves `--apiKey <id>` by NAME: it looks for

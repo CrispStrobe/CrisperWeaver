@@ -36,8 +36,6 @@ set -euo pipefail
 
 TEAM_ID="N9XSJ4M3GT"
 BUNDLE_ID="com.crispstrobe.crisperweaver"
-APP_SIGN="Apple Distribution: Christian Ströbele (${TEAM_ID})"
-PKG_SIGN="3rd Party Mac Developer Installer: Christian Ströbele (${TEAM_ID})"
 ENTITLEMENTS="macos/Runner/AppStore.entitlements"
 PROFILE="${MAC_PROFILE:-}"
 APPSTORE_APP_ID="${APPSTORE_APP_ID:-6789600762}"
@@ -47,6 +45,15 @@ APPSTORE_APP_ID="${APPSTORE_APP_ID:-6789600762}"
 # runner) or fails with "User canceled". The signing identities live in the
 # dedicated exportable keychain; CI overrides this with its own.
 SIGN_KEYCHAIN="${SIGN_KEYCHAIN:-$HOME/Library/Keychains/brickwright-build.keychain-db}"
+# Certificates are selected by SHA-1, never by name: codesign on the xcode-27
+# image garbles the "ö" in the name ("no identity found"), and two Distribution
+# certificates share the same name.
+identity_sha1() { # name prefix
+  local ids
+  ids="$(security find-identity -v "$SIGN_KEYCHAIN")"
+  awk -v name="\"$1: " -v team="($TEAM_ID)" \
+    'index($0, name) && index($0, team) && !sha {sha=$2} END {print sha}' <<< "$ids"
+}
 API_KEY="9RMU3C7422"
 API_ISSUER="5f618ba3-98ef-42ad-835c-fbbef6c76cf5"
 
@@ -163,6 +170,20 @@ if [[ "$PROFILE_APP_ID" != "${TEAM_ID}.${BUNDLE_ID}" ]]; then
   exit 2
 fi
 echo "   profile: $PROFILE_APP_ID (expires $PROFILE_EXPIRY)"
+
+APP_SIGN="$(identity_sha1 "Apple Distribution")"
+PKG_SIGN="$(identity_sha1 "3rd Party Mac Developer Installer")"
+[[ -n "$APP_SIGN" ]] || { echo "!! no Apple Distribution identity in $SIGN_KEYCHAIN" >&2; exit 2; }
+[[ -n "$PKG_SIGN" ]] || { echo "!! no Mac installer identity in $SIGN_KEYCHAIN" >&2; exit 2; }
+python3 - "$PROFILE_PLIST" "$APP_SIGN" <<'PY'
+import hashlib, plistlib, sys
+with open(sys.argv[1], "rb") as file:
+    certificates = plistlib.load(file)["DeveloperCertificates"]
+allowed = [hashlib.sha1(c).hexdigest().upper() for c in certificates]
+if sys.argv[2] not in allowed:
+    sys.exit(f"!! the profile does not include certificate {sys.argv[2]}; it allows {', '.join(allowed)}")
+PY
+echo "   app certificate $APP_SIGN, installer certificate $PKG_SIGN"
 
 # Sign inside-out. Every Mach-O under the bundle must carry the same Team ID
 # or library validation refuses to load it at launch.
