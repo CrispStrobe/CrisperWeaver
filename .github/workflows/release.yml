@@ -185,6 +185,18 @@ jobs:
           cmake --build build-crisperweaver --config Release --parallel 2 \
             --target crispembed-shared
           ls -lh build-crisperweaver/libcrispembed*.dylib
+          # The app still links CrispEmbed's vendored ggml by its own SONAME.
+          # The vendored copies need the macOS they were built on (v1.0.1:
+          # "requires macOS 26.0 but app declares 14.0"), so build them for the
+          # app's target, as build_macos.sh does. bundle_macos_dylibs.sh only
+          # takes the ones CrispASR does not already provide.
+          cmake -S ggml -B build-crisperweaver/ggml-shared \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DBUILD_SHARED_LIBS=ON -DGGML_NATIVE=OFF -DGGML_BLAS=ON \
+            -DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON \
+            -DGGML_BUILD_TESTS=OFF -DGGML_BUILD_EXAMPLES=OFF
+          cmake --build build-crisperweaver/ggml-shared --parallel 2 --target ggml
 
       - name: Pub get
         working-directory: repos/CrisperWeaver

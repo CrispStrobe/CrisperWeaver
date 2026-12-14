@@ -168,10 +168,10 @@ echo "   profile: $PROFILE_APP_ID (expires $PROFILE_EXPIRY)"
 # or library validation refuses to load it at launch.
 echo "==> signing nested code (inside-out)"
 while IFS= read -r -d '' item; do
-  if ! codesign --force --timestamp --options runtime \
+  if ! sign_output="$(codesign --force --timestamp --options runtime \
       --keychain "$SIGN_KEYCHAIN" \
-      --sign "$APP_SIGN" "$item" >/dev/null 2>&1; then
-    echo "   !! FAILED $(basename "$item")" >&2
+      --sign "$APP_SIGN" "$item" 2>&1)"; then
+    echo "   !! FAILED $(basename "$item"): $sign_output" >&2
     exit 1
   fi
   echo "   signed $(basename "$item")"
