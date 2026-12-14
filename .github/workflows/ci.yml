@@ -40,13 +40,48 @@ env:
   # CrispEmbed — on-device embeddings. pubspec path: `../CrispEmbed/flutter/crispembed`.
   CRISPEMBED_REPO: CrispStrobe/CrispEmbed
   CRISPEMBED_REF: 40e7b7dd00bb6b1505c9e6ac74bef0c97efef337
-  # glint — MP3/AAC/Opus codec suite. pubspec path: `../glint/bindings/dart`.
+  # glint — MP3/Opus codec suite. pubspec path: `../glint/bindings/dart`.
   GLINT_REPO: CrispStrobe/glint
   # NB glint uses a per-package tag scheme; the bare `vX.Y.Z` tags are a
   # stale legacy series (v0.9.0 still carries Dart package 0.1.0).
-  GLINT_REF: 77738f3ed9b15f627196cc5bbd7f6406814ba2fb
+  GLINT_REF: b4b3f45fcb92955b80d3b0b184822538ca99775f
 
 jobs:
+  # AAC files are read with Media Foundation on Windows; the other jobs have
+  # none. The decoder needs only package:ffi, so this skips the sibling repos.
+  system-aac-windows:
+    if: inputs.build_lite != true
+    name: System AAC decoder (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Decode the fixtures
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/aac"/{lib/native,test/fixtures}
+          cp lib/native/system_audio_native.dart "$RUNNER_TEMP/aac/lib/native/"
+          cp test/system_audio_test.dart "$RUNNER_TEMP/aac/test/"
+          cp -r test/fixtures/system_audio "$RUNNER_TEMP/aac/test/fixtures/"
+          cd "$RUNNER_TEMP/aac"
+          cat > pubspec.yaml <<'YAML'
+          name: crisper_weaver
+          environment:
+            sdk: ^3.5.0
+          dependencies:
+            flutter:
+              sdk: flutter
+            ffi: ^2.1.0
+          dev_dependencies:
+            flutter_test:
+              sdk: flutter
+          YAML
+          flutter test --reporter expanded
+
   analyze-and-test:
     if: inputs.build_lite != true
     name: Analyze + test (${{ matrix.os }})

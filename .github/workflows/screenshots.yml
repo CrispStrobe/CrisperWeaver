@@ -33,7 +33,7 @@ env:
   CRISPEMBED_REPO: CrispStrobe/CrispEmbed
   CRISPEMBED_REF: 40e7b7dd00bb6b1505c9e6ac74bef0c97efef337
   GLINT_REPO: CrispStrobe/glint
-  GLINT_REF: 77738f3ed9b15f627196cc5bbd7f6406814ba2fb
+  GLINT_REF: b4b3f45fcb92955b80d3b0b184822538ca99775f
 
 jobs:
   screenshots:

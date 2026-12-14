@@ -109,7 +109,7 @@ foreach ($c in @("opus", "ogg")) {
     }
 }
 
-# glint codec DLL (on-device MP3 / AAC-LC / Opus). Self-contained (no
+# glint codec DLL (on-device MP3 / Opus). Self-contained (no
 # extra runtime deps), so just drop it next to the runner exe where the
 # Dart loader's `DynamicLibrary.open('glint.dll')` finds it. Non-fatal —
 # the app falls back to WAV/ffmpeg at runtime when it's absent.
@@ -124,7 +124,7 @@ if ($glintDll) {
     Copy-Item $glintDll "$runnerDir\glint.dll" -Force
     Write-Host "  bundled glint.dll from $glintDll"
 } else {
-    Write-Host "  warn: glint.dll not found under $glintDir; MP3/AAC/Opus codec disabled (app falls back to WAV/ffmpeg)" -ForegroundColor Yellow
+    Write-Host "  warn: glint.dll not found under $glintDir; MP3/Opus codec disabled (app falls back to WAV/ffmpeg)" -ForegroundColor Yellow
 }
 
 # espeak-ng is deliberately NOT bundled — it is GPL-3.0, incompatible with

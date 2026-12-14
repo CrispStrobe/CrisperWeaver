@@ -170,7 +170,7 @@ class AudioEditService {
   }
 
   /// Export the decoded source — optionally just the `[startSec, endSec)`
-  /// slice — as a compressed MP3 / AAC-LC / Opus file via the bundled
+  /// slice — as a compressed MP3 / Opus file via the bundled
   /// libglint (no external ffmpeg). glint auto-resamples to a codec-valid
   /// rate. Throws [StateError] when the codec is unavailable, so callers
   /// should offer this only when [GlintCodecService.isAvailable] and fall
@@ -212,7 +212,7 @@ class AudioEditService {
     // said "no MP3 export exists" — true of the UI, which never wired this
     // up, but false of the service, and a marking gap that only exists in
     // unreachable code is still a gap waiting for the day someone reaches
-    // it. MP3 can carry ID3v2 provenance; AAC and Opus cannot here, so on
+    // it. MP3 can carry ID3v2 provenance; Opus cannot here, so on
     // those the watermark in the samples is the only surviving mark and we
     // say so rather than let it pass silently.
     final provenance =

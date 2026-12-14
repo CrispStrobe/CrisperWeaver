@@ -111,14 +111,14 @@ if ($LASTEXITCODE -ne 0) { throw "crispasr (whisper.dll) link failed (exit $LAST
 
 # ---------------------------------------------------------------------------
 # Step 2c: build the glint codec DLL (glint.dll) for on-device
-# MP3 / AAC-LC / Opus. Self-contained, so a plain Release build suffices.
+# MP3 / Opus. Self-contained, so a plain Release build suffices.
 # Non-fatal: without it the app falls back to WAV/ffmpeg.
 # ---------------------------------------------------------------------------
 $glintDir = if ($env:GLINT_DIR) { (Resolve-Path $env:GLINT_DIR).Path } else { (Join-Path (Split-Path $repoRoot -Parent) "glint") }
 if (Test-Path $glintDir) {
     Write-Host "==> build glint.dll"
     $glintBuild = Join-Path $glintDir "build"
-    & cmake -S $glintDir -B $glintBuild -DCMAKE_BUILD_TYPE=Release | Out-Null
+    & cmake -S $glintDir -B $glintBuild -DCMAKE_BUILD_TYPE=Release -DGLINT_AAC=OFF | Out-Null
     & cmake --build $glintBuild --config Release --parallel --target glint_shared
     if ($LASTEXITCODE -ne 0) { Write-Host "  warn: glint build failed; app falls back to WAV/ffmpeg" -ForegroundColor Yellow }
 } else {

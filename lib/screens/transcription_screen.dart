@@ -2281,10 +2281,10 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen> {
     // every platform.
     //
     // Formats our FFI decoder (CrispASR's miniaudio backend) handles:
-    // wav / mp3 / flac / ogg / opus / webm / m4a. CrispASR decodes
+    // wav / mp3 / flac / ogg / opus / webm. CrispASR decodes
     // all of these natively via miniaudio (opus & webm were added in
-    // CrispASR 0.6). m4a/aac decode requires the miniaudio AAC backend
-    // which is available on all platforms CrispASR builds for.
+    // CrispASR 0.6). m4a/aac go to the operating system's decoder;
+    // see AudioService and lib/native/system_audio.dart.
     //
     // pickFilesRobust handles the Android Unknown_path / cloud-URI
     // case by retrying with withReadStream:true and staging the

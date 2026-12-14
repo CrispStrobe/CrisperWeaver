@@ -204,7 +204,7 @@ elif ! ls "$FRAMEWORKS"/libcrispembed*.dylib >/dev/null 2>&1; then
   fi
 fi
 
-# glint codec library (on-device MP3 / AAC-LC / Opus encode + decode).
+# glint codec library (on-device MP3 / Opus encode + decode).
 # Self-contained (only links system libc++/libSystem) and its install id
 # is already @rpath/libglint.dylib, so a plain copy into Frameworks
 # resolves the same way libcrispasr does. Non-fatal if absent — the app
@@ -225,7 +225,7 @@ if [[ -n "$GLINT_DYLIB" ]]; then
   install_name_tool -id @rpath/libglint.dylib "$FRAMEWORKS/libglint.dylib" 2>/dev/null || true
   echo "Bundled libglint from $GLINT_DYLIB"
 else
-  echo "warn: libglint.dylib not found under $GLINT_DIR; MP3/AAC/Opus codec disabled (app falls back to WAV/ffmpeg)" >&2
+  echo "warn: libglint.dylib not found under $GLINT_DIR; MP3/Opus codec disabled (app falls back to WAV/ffmpeg)" >&2
 fi
 
 # espeak-ng (GPL-3.0) is deliberately NOT bundled — CrispASR is built

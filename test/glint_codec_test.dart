@@ -30,7 +30,8 @@ void main() {
   group('canDecodePath', () {
     test('accepts compressed extensions, case-insensitive', () {
       expect(GlintCodecService.canDecodePath('/a/b/song.mp3'), isTrue);
-      expect(GlintCodecService.canDecodePath('clip.AAC'), isTrue);
+      // AAC goes to the system's decoder; glint is built without it.
+      expect(GlintCodecService.canDecodePath('clip.AAC'), isFalse);
       expect(GlintCodecService.canDecodePath('voice.Opus'), isTrue);
       expect(GlintCodecService.canDecodePath('x.ogg'), isTrue);
     });
@@ -46,11 +47,10 @@ void main() {
   group('GlintFormat', () {
     test('carries codec, extension and label', () {
       expect(GlintFormat.mp3.extension, 'mp3');
-      expect(GlintFormat.aac.extension, 'aac');
       expect(GlintFormat.opus.extension, 'opus');
-      expect(GlintFormat.all, hasLength(3));
+      expect(GlintFormat.all, hasLength(2));
       expect(GlintFormat.all.map((f) => f.label),
-          containsAll(<String>['MP3', 'AAC', 'Opus']));
+          containsAll(<String>['MP3', 'Opus']));
     });
   });
 

@@ -82,7 +82,7 @@ jobs:
       GLINT_REPO: CrispStrobe/glint
       # NB glint uses a per-package tag scheme; the bare `vX.Y.Z` tags are a
       # stale legacy series (v0.9.0 still carries Dart package 0.1.0).
-      GLINT_REF: 77738f3ed9b15f627196cc5bbd7f6406814ba2fb
+      GLINT_REF: b4b3f45fcb92955b80d3b0b184822538ca99775f
 
     steps:
       # -- Checkout repos (pubspec references ../CrispASR, ../CrispEmbed, ../glint) --
