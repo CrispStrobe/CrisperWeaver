@@ -123,5 +123,28 @@ void main() {
       expect(shifted.metadata['chunkIndex'], 0);
       expect(shifted.metadata['chunkOffsetSeconds'], 0.0);
     });
+
+    test('a word without a time stays without one', () {
+      // CrispASR reports a missing time as -1 s.
+      const raw = TranscriptionSegment(
+        text: 'a',
+        startTime: 1.0,
+        endTime: 2.0,
+        confidence: 1.0,
+        words: [
+          TranscriptionWord(
+              word: 'a', startTime: -1, endTime: -1, confidence: 1),
+        ],
+      );
+      for (final shifted in [
+        CrispASREngine.shiftSegmentByOffset(raw,
+            offsetSeconds: 900, chunkIndex: 30),
+        CrispASREngine.shiftSegmentForResume(raw, offsetSeconds: 900),
+      ]) {
+        expect(shifted.startTime, 901);
+        expect(shifted.words!.single.startTime, -1);
+        expect(shifted.words!.single.endTime, -1);
+      }
+    });
   });
 }

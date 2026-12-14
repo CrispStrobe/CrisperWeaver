@@ -7,6 +7,9 @@ the [GitHub releases page](https://github.com/CrispStrobe/CrisperWeaver/releases
 
 ### Added
 
+- Cohere Transcribe 2 (2B) and Transcribe 2 Nano: 14 languages with word
+  timestamps. Needs the CrispASR update below.
+- Jais ASR: Arabic with dialect tags, plus English.
 - Canary 180M Flash: a compact, commercial-use multilingual ASR model for
   English, German, Spanish and French. The Models screen offers Q4_K_M for the
   smallest transcription download and Q5_K_M as the smallest locally validated
@@ -15,6 +18,9 @@ the [GitHub releases page](https://github.com/CrispStrobe/CrisperWeaver/releases
 
 ### Changed
 
+- CrispASR updated from 0.8.43 to 0.8.59 plus the fixes after it: several
+  speech recognizers decode faster, and Cohere Transcribe 2 recovers from
+  repetition loops.
 - AAC files (`.m4a`, `.aac`, `.mp4`) are now read with the operating system's
   decoder on macOS, iOS and Windows, as Android already did. The app no longer
   bundles an AAC codec. On Linux, AAC needs ffmpeg, or GStreamer with its tools and

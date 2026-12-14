@@ -319,6 +319,7 @@ class _ModelManagementScreenState extends ConsumerState<ModelManagementScreen> {
     'canary-ctc',
     'qwen3',
     'cohere',
+    'cohere_v2',
     'granite',
     'fastconformer-ctc',
     'voxtral',

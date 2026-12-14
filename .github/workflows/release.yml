@@ -52,12 +52,10 @@ env:
   # backends or add them to its documented `engineOnly` set, then commit
   # the bump on its own so a regression bisects cleanly.
   CRISPASR_REPO: CrispStrobe/CrispASR
-  # CrispASR main at 369029c9 (Dart package 0.8.43): UTF-8-safe results,
-  # measured CTC character timestamps, Opus-MT (`marian`) and Hikari
-  # backends, Nemotron frontend masks, TTS voice-cloning arms for bt2 /
-  # irodori / moss-tts-local. Dart API unchanged except
-  # AlignedWord.characters (additive).
-  CRISPASR_REF: 369029c91d90a61d8346b8bbdafe426bfdde76d1
+  # CrispASR main at 4ffc8cfb (Dart package 0.8.59 plus fixes): Cohere
+  # Transcribe 2, Jais, live utterance streams for offline recognizers.
+  # Missing word times are now -1 s (were -0.01 s).
+  CRISPASR_REF: 4ffc8cfb3a35dd012d57f2919279994887e4bcd4
   CRISPEMBED_REPO: CrispStrobe/CrispEmbed
   CRISPEMBED_REF: 40e7b7dd00bb6b1505c9e6ac74bef0c97efef337
   GLINT_REPO: CrispStrobe/glint
