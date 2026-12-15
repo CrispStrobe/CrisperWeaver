@@ -3,7 +3,7 @@
 Notable user-facing changes per release. Full diff per version on
 the [GitHub releases page](https://github.com/CrispStrobe/CrisperWeaver/releases).
 
-## Unreleased
+## [1.1.0] — 2026-12-15
 
 ### Added
 
@@ -16,7 +16,7 @@ the [GitHub releases page](https://github.com/CrispStrobe/CrisperWeaver/releases
 
 ### Changed
 
-- CrispASR updated from 0.8.43 to 0.8.59 plus the fixes after it: several
+- CrispASR updated from 0.8.43 to 0.8.60: several
   speech recognizers decode faster, and Cohere Transcribe 2 recovers from
   repetition loops.
 - AAC files (`.m4a`, `.aac`, `.mp4`) are now read with the operating system's

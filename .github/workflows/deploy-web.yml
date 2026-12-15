@@ -76,7 +76,7 @@ jobs:
       # backends or add them to its documented `engineOnly` set, then commit
       # the bump on its own so a regression bisects cleanly.
       CRISPASR_REPO: CrispStrobe/CrispASR
-      CRISPASR_REF: 4ffc8cfb3a35dd012d57f2919279994887e4bcd4
+      CRISPASR_REF: fdbbb53cabdc926a82f0f83cc5e6d60e96240890
       CRISPEMBED_REPO: CrispStrobe/CrispEmbed
       CRISPEMBED_REF: 40e7b7dd00bb6b1505c9e6ac74bef0c97efef337
       GLINT_REPO: CrispStrobe/glint

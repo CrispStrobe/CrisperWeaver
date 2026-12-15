@@ -35,7 +35,7 @@ Archived to HISTORY.md: §0, §8–§18.
 
 ## A. Current state
 
-**Version:** 0.14.3+102 (Opus-MT pair routing and second-pass revision for live translation, more voice-cloning backends, ONNX Runtime on Linux; backend pinned to CrispASR v0.8.57). 0.14.2 build 101 was built but never reached tester groups (distribution 403, fixed in 0.14.3).
+**Version:** 1.1.0+105 (Jais ASR, Canary 180M Flash, OS AAC decoding, model types for Hugging Face repos, Canary speech translation on Android; backend pinned to CrispASR v0.8.60). 1.0.1+104 added Cohere Transcribe 2.0 and Nano.
 Current browser validation is dated 2026-10-02; the native health figures
 below are historical and are not a claim about the current complete suite.
 
