@@ -3046,6 +3046,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modelsHfRepoIdHint => '例如：cstr/voxtral-mini-3b-2507-GGUF';
 
   @override
+  String get modelsHfRepoKindLabel => '模型类型';
+
+  @override
+  String get modelsHfRepoKindHelper => '模型所属的类别。选择「翻译」即可在翻译页面使用。';
+
+  @override
+  String get modelsHfRepoKindAuto => '根据模型自动识别';
+
+  @override
   String get modelsHfRepoBackendLabel => '后端';
 
   @override

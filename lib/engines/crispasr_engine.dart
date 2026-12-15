@@ -1426,8 +1426,8 @@ class CrispASREngine implements TranscriptionEngine {
       words: raw.words
           ?.map((w) => TranscriptionWord(
                 word: w.word,
-                startTime: w.startTime + offsetSeconds,
-                endTime: w.endTime + offsetSeconds,
+                startTime: w.startTime < 0 ? -1 : w.startTime + offsetSeconds,
+                endTime: w.endTime < 0 ? -1 : w.endTime + offsetSeconds,
                 confidence: w.confidence,
               ))
           .toList(),
@@ -1510,8 +1510,8 @@ class CrispASREngine implements TranscriptionEngine {
       words: raw.words
           ?.map((w) => TranscriptionWord(
                 word: w.word,
-                startTime: w.startTime + offsetSeconds,
-                endTime: w.endTime + offsetSeconds,
+                startTime: w.startTime < 0 ? -1 : w.startTime + offsetSeconds,
+                endTime: w.endTime < 0 ? -1 : w.endTime + offsetSeconds,
                 confidence: w.confidence,
               ))
           .toList(),
@@ -1708,14 +1708,16 @@ class CrispASREngine implements TranscriptionEngine {
 
     // Language resolution:
     //  * user picked a concrete ISO code ("en", "de", ...) → pass through
-    //  * user picked "auto" (or left blank) and we have a multilingual
-    //    whisper model on disk → run LID, use its result
+    //  * Cohere Transcribe 2.0 resolves "auto" with its own acoustic model
+    //  * otherwise, use the app's LID when a detector is available
     //  * otherwise → null, backends fall back to their historical
     //    defaults ("en" for canary/cohere/voxtral/voxtral4b, auto for
     //    parakeet/qwen3, no hint for granite/wav2vec2/ctc)
     String? langHint;
     if (language != null && language.isNotEmpty && language != 'auto') {
       langHint = language;
+    } else if (_currentBackend == 'cohere_v2') {
+      langHint = 'auto';
     } else if (_lidService != null) {
       langHint = await _lidService!.detectIfModelAvailable(pcm);
       if (langHint != null) {
@@ -1785,6 +1787,8 @@ class CrispASREngine implements TranscriptionEngine {
     String? langHint;
     if (language != null && language.isNotEmpty && language != 'auto') {
       langHint = language;
+    } else if (_currentBackend == 'cohere_v2') {
+      langHint = 'auto';
     } else if (_lidService != null) {
       langHint = await _lidService!.detectIfModelAvailable(pcm);
       if (langHint != null) {
@@ -2035,10 +2039,18 @@ class CrispASREngine implements TranscriptionEngine {
       streamRouteLabel = 'whisper';
     } else if (_session != null) {
       try {
+        // Offline recognizers get an utterance stream (kind 4): partials are
+        // re-decoded every stepMs, so a 1 s step keeps the text live; long
+        // utterances are committed at a word boundary after lengthMs.
+        var kind = 0;
+        try {
+          kind = _session!.streamingKind;
+        } catch (_) {/* older library */}
+        final utterance = kind == 4;
         session = _session!.openStream(
           language: (language == null || language == 'auto') ? null : language,
-          stepMs: 3000,
-          lengthMs: 10000,
+          stepMs: utterance ? 1000 : 3000,
+          lengthMs: utterance ? 20000 : 10000,
           keepMs: 200,
           nThreads: 4,
         );
@@ -2095,6 +2107,9 @@ class CrispASREngine implements TranscriptionEngine {
                 'engine': engineId,
                 'streaming': true,
                 'decodeCounter': update.counter,
+                if (update.committedLength >= 0)
+                  'committedText':
+                      update.text.substring(0, update.committedLength),
               },
             ));
           }
@@ -2118,6 +2133,8 @@ class CrispASREngine implements TranscriptionEngine {
                 'streaming': true,
                 'final': true,
                 'decodeCounter': last.counter,
+                if (last.committedLength >= 0)
+                  'committedText': last.text.substring(0, last.committedLength),
               },
             ));
           }

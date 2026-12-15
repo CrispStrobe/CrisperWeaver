@@ -1954,6 +1954,46 @@ abstract final class ModelCatalog {
       backend: 'kyutai-stt',
     ),
     // GLM-ASR Nano.
+    // Cohere Transcribe 2 — native word timestamps; needs CrispASR 0.8.57+.
+    'cohere-transcribe-2-nano-q8_0': ModelDefinition(
+      name: 'cohere-transcribe-2-nano-q8_0',
+      displayName: 'Cohere Transcribe 2.0 Nano (q8_0)',
+      fileName: 'cohere-transcribe-2-nano-q8_0.gguf',
+      url:
+          'https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2-nano-q8_0.gguf',
+      sizeBytes: 504498240,
+      checksum: '',
+      description: 'Fast 14-language ASR with word timestamps (0.45B) — ~504 MB',
+      languages: langsCohere14,
+      quantization: 'q8_0',
+      backend: 'cohere_v2',
+    ),
+    'cohere-transcribe-2-q8_0': ModelDefinition(
+      name: 'cohere-transcribe-2-q8_0',
+      displayName: 'Cohere Transcribe 2.0 (2B) (q8_0)',
+      fileName: 'cohere-transcribe-2-q8_0.gguf',
+      url:
+          'https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2-q8_0.gguf',
+      sizeBytes: 2313732064,
+      checksum: '',
+      description: 'High-accuracy 14-language ASR with word timestamps (2B) — ~2.3 GB',
+      languages: langsCohere14,
+      quantization: 'q8_0',
+      backend: 'cohere_v2',
+    ),
+    'jais-asr-q4_k': ModelDefinition(
+      name: 'jais-asr-q4_k',
+      displayName: 'Jais ASR (q4_k)',
+      fileName: 'jais-asr-q4_k.gguf',
+      url:
+          'https://huggingface.co/cstr/jais-asr-GGUF/resolve/main/jais-asr-q4_k.gguf',
+      sizeBytes: 3235416672,
+      checksum: '',
+      description: 'Arabic ASR with dialect tags, plus English — ~3.2 GB',
+      languages: <String>['ar', 'en'],
+      quantization: 'q4_k',
+      backend: 'jais-asr',
+    ),
     'glm-asr-nano-q4_k': ModelDefinition(
       name: 'glm-asr-nano-q4_k',
       displayName: 'GLM-ASR Nano (q4_k)',
@@ -6404,6 +6444,8 @@ abstract final class ModelCatalog {
     'firered-asr': 'firered-asr2-aed-q4_k',
     'kyutai-stt': 'kyutai-stt-1b-q4_k',
     'glm-asr': 'glm-asr-nano-q4_k',
+    'cohere_v2': 'cohere-transcribe-2-nano-q8_0',
+    'jais-asr': 'jais-asr-q4_k',
     'moonshine': 'moonshine-tiny-q4_k',
     'moonshine-streaming': 'moonshine-streaming-tiny-q4_k',
     'moonshine-onnx': 'moonshine-streaming-small-de-onnx',
@@ -6641,6 +6683,30 @@ abstract final class ModelCatalog {
       displayPrefix: 'Cohere Transcribe',
       description: 'Cohere high-accuracy ASR',
       defaultLanguages: langsCohere13,
+    ),
+    'cohere_v2': BackendRepo(
+      backend: 'cohere_v2',
+      repoId: 'cstr/cohere-transcribe-2.0-GGUF',
+      baseName: 'cohere-transcribe-2',
+      displayPrefix: 'Cohere Transcribe 2.0 (2B)',
+      description: 'Multilingual ASR with native word timestamps',
+      defaultLanguages: langsCohere14,
+    ),
+    'cohere_v2-nano': BackendRepo(
+      backend: 'cohere_v2',
+      repoId: 'cstr/cohere-transcribe-2.0-nano-GGUF',
+      baseName: 'cohere-transcribe-2-nano',
+      displayPrefix: 'Cohere Transcribe 2.0 Nano',
+      description: 'Compact multilingual ASR with native word timestamps',
+      defaultLanguages: langsCohere14,
+    ),
+    'jais-asr': BackendRepo(
+      backend: 'jais-asr',
+      repoId: 'cstr/jais-asr-GGUF',
+      baseName: 'jais-asr',
+      displayPrefix: 'Jais ASR',
+      description: 'Arabic ASR with dialect tags, plus English',
+      defaultLanguages: <String>['ar', 'en'],
     ),
     'voxtral': BackendRepo(
       backend: 'voxtral',
@@ -8090,6 +8156,7 @@ abstract final class ModelCatalog {
   /// the other.
   ///
   /// Resolution order:
+  ///   0. Whisper `.en` models are English-only, including quantized variants.
   ///   1. `def.languages` if non-empty.
   ///   2. Longest-prefix BackendRepo match: among repos with the
   ///      same `backend` field, pick the one whose `baseName` is
@@ -8114,6 +8181,9 @@ abstract final class ModelCatalog {
     required List<String> Function() expandAll,
   }) {
     if (def == null) return const [];
+    if (def.backend == 'whisper' && _whisperEnglishFile.hasMatch(def.fileName)) {
+      return const ['en'];
+    }
     var codes = def.languages;
     if (codes.isEmpty) {
       // Strip .gguf / .bin suffix from the filename so the prefix
@@ -8151,30 +8221,23 @@ abstract final class ModelCatalog {
     return codes.toList();
   }
 
-  /// Best-effort mapping from CrispASR backend id → catalog [ModelKind].
-  /// Falls back to ASR for unknown backends so they still show up in the
-  /// default Model Management view.
+  static final _whisperEnglishFile =
+      RegExp(r'^ggml-.+\.en(?:-[^.]+)?\.(?:bin|gguf)$');
+
+  /// Best-effort mapping from CrispASR backend id → catalog [ModelKind]:
+  /// what the catalogue says about the backend's main models, then the
+  /// backends and aliases it has no model for. Falls back to ASR for
+  /// unknown backends so they still show up in the default Model
+  /// Management view.
   static ModelKind kindForBackend(String backend) {
-    const tts = {
-      'vibevoice-tts',
-      'qwen3-tts',
-      'kokoro',
-      'orpheus',
-      'chatterbox',
-      'indextts',
-      'f5-tts',
-      'dots-tts',
-      'moss-tts',
-      'omnivoice',
-      'irodori-tts',
-      'voxtral-tts',
-      'cosyvoice3-tts',
-    };
+    final catalogued = _catalogueKinds[backend];
+    if (catalogued != null) return catalogued;
+    const tts = {'f5', 'piper-tts', 'arktts', 'zonos3', 'confucius4-tts'};
     const punc = {'firered-punc', 'fullstop-punc'};
     const diarize = {'pyannote', 'wespeaker'};
     const vad = {'vad'};
     const lid = {'lid', 'titanet'};
-    const translate = {'m2m100', 'm2m100-wmt21', 'madlad'};
+    const translate = {'m2m-100', 'opus-mt', 't5', 'translate'};
     if (tts.contains(backend)) return ModelKind.tts;
     if (punc.contains(backend)) return ModelKind.punc;
     if (diarize.contains(backend)) return ModelKind.diarize;
@@ -8182,5 +8245,48 @@ abstract final class ModelCatalog {
     if (lid.contains(backend)) return ModelKind.lid;
     if (translate.contains(backend)) return ModelKind.translate;
     return ModelKind.asr;
+  }
+
+  static final Map<String, ModelKind> _catalogueKinds = () {
+    final out = <String, ModelKind>{};
+    void add(String backend, ModelKind kind) {
+      // Companion files share the backend id of the model they belong to.
+      if (kind == ModelKind.codec || kind == ModelKind.voice) return;
+      out.putIfAbsent(backend, () => kind);
+    }
+
+    for (final m in crispasrBackendModels.values) {
+      add(m.backend, m.kind);
+    }
+    for (final r in backendRepos.values) {
+      add(r.backend, r.kind);
+    }
+    return out;
+  }();
+
+  /// The backend for a repo added with `auto`, before any file is on disk.
+  /// [ggufArch] is the `general.architecture` Hugging Face reports.
+  ///
+  /// A translation model that is not one of CrispASR's own translators is
+  /// a translation LLM (Hunyuan-MT, …) and runs through the chat API.
+  /// Anything else gets the `whisper` placeholder; the downloaded file's
+  /// metadata corrects it.
+  static String backendForUserRepo(ModelKind? kind, String? ggufArch) {
+    const translators = {
+      'm2m100': 'm2m100',
+      'm2m_100': 'm2m100',
+      'marian': 'marian',
+      't5': 'madlad',
+    };
+    final arch = (ggufArch ?? '').toLowerCase();
+    if (kind == null || kind == ModelKind.translate) {
+      final native = translators[arch];
+      if (native != null) return native;
+    }
+    return switch (kind) {
+      ModelKind.translate => 'llm-translate',
+      ModelKind.chatLlm => 'chat',
+      _ => 'whisper',
+    };
   }
 }

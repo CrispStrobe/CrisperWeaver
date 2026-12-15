@@ -36,8 +36,6 @@ set -euo pipefail
 
 TEAM_ID="N9XSJ4M3GT"
 BUNDLE_ID="com.crispstrobe.crisperweaver"
-APP_SIGN="Apple Distribution: Christian Ströbele (${TEAM_ID})"
-PKG_SIGN="3rd Party Mac Developer Installer: Christian Ströbele (${TEAM_ID})"
 ENTITLEMENTS="macos/Runner/AppStore.entitlements"
 PROFILE="${MAC_PROFILE:-}"
 APPSTORE_APP_ID="${APPSTORE_APP_ID:-6789600762}"
@@ -47,6 +45,15 @@ APPSTORE_APP_ID="${APPSTORE_APP_ID:-6789600762}"
 # runner) or fails with "User canceled". The signing identities live in the
 # dedicated exportable keychain; CI overrides this with its own.
 SIGN_KEYCHAIN="${SIGN_KEYCHAIN:-$HOME/Library/Keychains/brickwright-build.keychain-db}"
+# Certificates are selected by SHA-1, never by name: codesign on the xcode-27
+# image garbles the "ö" in the name ("no identity found"), and two Distribution
+# certificates share the same name.
+identity_sha1() { # name prefix
+  local ids
+  ids="$(security find-identity -v "$SIGN_KEYCHAIN")"
+  awk -v name="\"$1: " -v team="($TEAM_ID)" \
+    'index($0, name) && index($0, team) && !sha {sha=$2} END {print sha}' <<< "$ids"
+}
 API_KEY="9RMU3C7422"
 API_ISSUER="5f618ba3-98ef-42ad-835c-fbbef6c76cf5"
 
@@ -147,7 +154,7 @@ echo "==> startup smoke test (before distribution signing)"
 scripts/smoke_macos_app.sh "$APP"
 
 echo "==> embedding provisioning profile"
-cp "$PROFILE" "$APP/Contents/embedded.provisionprofile"
+install -m 0644 "$PROFILE" "$APP/Contents/embedded.provisionprofile"
 
 # Refuse an expired or mismatched profile before spending minutes signing.
 PROFILE_PLIST=$(mktemp)
@@ -164,14 +171,28 @@ if [[ "$PROFILE_APP_ID" != "${TEAM_ID}.${BUNDLE_ID}" ]]; then
 fi
 echo "   profile: $PROFILE_APP_ID (expires $PROFILE_EXPIRY)"
 
+APP_SIGN="$(identity_sha1 "Apple Distribution")"
+PKG_SIGN="$(identity_sha1 "3rd Party Mac Developer Installer")"
+[[ -n "$APP_SIGN" ]] || { echo "!! no Apple Distribution identity in $SIGN_KEYCHAIN" >&2; exit 2; }
+[[ -n "$PKG_SIGN" ]] || { echo "!! no Mac installer identity in $SIGN_KEYCHAIN" >&2; exit 2; }
+python3 - "$PROFILE_PLIST" "$APP_SIGN" <<'PY'
+import hashlib, plistlib, sys
+with open(sys.argv[1], "rb") as file:
+    certificates = plistlib.load(file)["DeveloperCertificates"]
+allowed = [hashlib.sha1(c).hexdigest().upper() for c in certificates]
+if sys.argv[2] not in allowed:
+    sys.exit(f"!! the profile does not include certificate {sys.argv[2]}; it allows {', '.join(allowed)}")
+PY
+echo "   app certificate $APP_SIGN, installer certificate $PKG_SIGN"
+
 # Sign inside-out. Every Mach-O under the bundle must carry the same Team ID
 # or library validation refuses to load it at launch.
 echo "==> signing nested code (inside-out)"
 while IFS= read -r -d '' item; do
-  if ! codesign --force --timestamp --options runtime \
+  if ! sign_output="$(codesign --force --timestamp --options runtime \
       --keychain "$SIGN_KEYCHAIN" \
-      --sign "$APP_SIGN" "$item" >/dev/null 2>&1; then
-    echo "   !! FAILED $(basename "$item")" >&2
+      --sign "$APP_SIGN" "$item" 2>&1)"; then
+    echo "   !! FAILED $(basename "$item"): $sign_output" >&2
     exit 1
   fi
   echo "   signed $(basename "$item")"
@@ -201,17 +222,28 @@ if [[ $PACKAGE_ONLY -eq 1 ]]; then
 fi
 
 echo "==> validating with App Store Connect"
-xcrun altool --validate-app -f "$OUT_PKG" --type macos \
+validate_status=0
+validate_output="$(xcrun altool --validate-app -f "$OUT_PKG" --type macos \
   --apple-id "$APPSTORE_APP_ID" \
-  --apiKey "$API_KEY" --apiIssuer "$API_ISSUER" || {
-    echo "!! validation failed — not uploading" >&2; exit 1; }
+  --apiKey "$API_KEY" --apiIssuer "$API_ISSUER" 2>&1)" || validate_status=$?
+printf '%s\n' "$validate_output"
+if [[ $validate_status -ne 0 ]] || grep -Eq 'VERIFY FAILED|Failed to validate package' <<< "$validate_output"; then
+  echo "!! validation failed — not uploading" >&2
+  exit 1
+fi
 
 if [[ $DO_UPLOAD -eq 1 ]]; then
   echo "==> uploading to App Store Connect"
-  xcrun altool --upload-package "$OUT_PKG" --type macos \
+  upload_status=0
+  upload_output="$(xcrun altool --upload-package "$OUT_PKG" --type macos \
     --apple-id "$APPSTORE_APP_ID" --bundle-id "$BUNDLE_ID" \
     --bundle-version "$BUILD_NO" --bundle-short-version-string "$VERSION" \
-    --apiKey "$API_KEY" --apiIssuer "$API_ISSUER"
+    --apiKey "$API_KEY" --apiIssuer "$API_ISSUER" 2>&1)" || upload_status=$?
+  printf '%s\n' "$upload_output"
+  if [[ $upload_status -ne 0 ]] || grep -Eq 'UPLOAD FAILED|Failed to upload package' <<< "$upload_output"; then
+    echo "!! upload failed" >&2
+    exit 1
+  fi
   echo "==> uploaded. Processing takes a few minutes."
 else
   echo "==> validated only. Re-run with --upload to submit."

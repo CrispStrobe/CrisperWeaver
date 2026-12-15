@@ -52,12 +52,10 @@ env:
   # backends or add them to its documented `engineOnly` set, then commit
   # the bump on its own so a regression bisects cleanly.
   CRISPASR_REPO: CrispStrobe/CrispASR
-  # CrispASR main at 369029c9 (Dart package 0.8.43): UTF-8-safe results,
-  # measured CTC character timestamps, Opus-MT (`marian`) and Hikari
-  # backends, Nemotron frontend masks, TTS voice-cloning arms for bt2 /
-  # irodori / moss-tts-local. Dart API unchanged except
-  # AlignedWord.characters (additive).
-  CRISPASR_REF: 369029c91d90a61d8346b8bbdafe426bfdde76d1
+  # CrispASR main at 4ffc8cfb (Dart package 0.8.59 plus fixes): Cohere
+  # Transcribe 2, Jais, live utterance streams for offline recognizers.
+  # Missing word times are now -1 s (were -0.01 s).
+  CRISPASR_REF: 4ffc8cfb3a35dd012d57f2919279994887e4bcd4
   CRISPEMBED_REPO: CrispStrobe/CrispEmbed
   CRISPEMBED_REF: 40e7b7dd00bb6b1505c9e6ac74bef0c97efef337
   GLINT_REPO: CrispStrobe/glint
@@ -187,6 +185,18 @@ jobs:
           cmake --build build-crisperweaver --config Release --parallel 2 \
             --target crispembed-shared
           ls -lh build-crisperweaver/libcrispembed*.dylib
+          # The app still links CrispEmbed's vendored ggml by its own SONAME.
+          # The vendored copies need the macOS they were built on (v1.0.1:
+          # "requires macOS 26.0 but app declares 14.0"), so build them for the
+          # app's target, as build_macos.sh does. bundle_macos_dylibs.sh only
+          # takes the ones CrispASR does not already provide.
+          cmake -S ggml -B build-crisperweaver/ggml-shared \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DBUILD_SHARED_LIBS=ON -DGGML_NATIVE=OFF -DGGML_BLAS=ON \
+            -DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON \
+            -DGGML_BUILD_TESTS=OFF -DGGML_BUILD_EXAMPLES=OFF
+          cmake --build build-crisperweaver/ggml-shared --parallel 2 --target ggml
 
       - name: Pub get
         working-directory: repos/CrisperWeaver
@@ -363,14 +373,14 @@ jobs:
           echo "$MAC_DIST_P12" | base64 --decode > "$RUNNER_TEMP/mac_dist.p12"
           security import "$RUNNER_TEMP/mac_dist.p12" -k "$KEYCHAIN" \
             -P "$MAC_DIST_P12_PASSWORD" -A -t cert -f pkcs12
-          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+          security set-key-partition-list -S apple-tool:,apple:,codesign:,productsign: \
             -s -k "" "$KEYCHAIN" >/dev/null
           security list-keychains -d user -s "$KEYCHAIN" \
             $(security list-keychains -d user | tr -d '"')
           mkdir -p "$RUNNER_TEMP/profiles"
           echo "$MAC_PROFILE_BASE64" | base64 --decode \
             > "$RUNNER_TEMP/profiles/CrisperWeaver_MacAppStore.provisionprofile"
-          security find-identity -v -p codesigning "$KEYCHAIN"
+          security find-identity -v "$KEYCHAIN"
           echo "signing_ready=true" >> "$GITHUB_OUTPUT"
 
       # altool resolves `--apiKey <id>` by NAME: it looks for

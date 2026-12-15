@@ -76,6 +76,81 @@
         }
       }
     },
+    "cstr/cohere-transcribe-2.0-GGUF": {
+      "revision": "22225efed010d41d55c7b6e188111088fab07be4",
+      "files": {
+        "cohere-transcribe-2-f16.gguf": {
+          "url": "https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/22225efed010d41d55c7b6e188111088fab07be4/cohere-transcribe-2-f16.gguf",
+          "sha256": "2b15a870c4db0a3777143ecb8679b48d27b3aed22b66b4b49a7371444a8f511a",
+          "size": 4304633760
+        },
+        "cohere-transcribe-2-q4_k-down-q5_k.gguf": {
+          "url": "https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/22225efed010d41d55c7b6e188111088fab07be4/cohere-transcribe-2-q4_k-down-q5_k.gguf",
+          "sha256": "0fb90b30b175b2febd6dd1f655fe9dafa7373d34c7e35afa5e64c08440f190bb",
+          "size": 1314045920
+        },
+        "cohere-transcribe-2-q4_k.gguf": {
+          "url": "https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/22225efed010d41d55c7b6e188111088fab07be4/cohere-transcribe-2-q4_k.gguf",
+          "sha256": "1d20179c4e6a1025b88be8b688e0fd3889064d81e78ba035c5dc9d1e1a722960",
+          "size": 1251917792
+        },
+        "cohere-transcribe-2-q5_0.gguf": {
+          "url": "https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/22225efed010d41d55c7b6e188111088fab07be4/cohere-transcribe-2-q5_0.gguf",
+          "sha256": "8d2d99e7e25647aba22f24abed561cf3effb0c8696d878bd81cb24a35c8b3d2d",
+          "size": 1517371360
+        },
+        "cohere-transcribe-2-q5_k.gguf": {
+          "url": "https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/22225efed010d41d55c7b6e188111088fab07be4/cohere-transcribe-2-q5_k.gguf",
+          "sha256": "f13ebce25f139a2cff7055b185a54238bc63f47f849ca41cedc5592a9761bb41",
+          "size": 1517371360
+        },
+        "cohere-transcribe-2-q6_k.gguf": {
+          "url": "https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/22225efed010d41d55c7b6e188111088fab07be4/cohere-transcribe-2-q6_k.gguf",
+          "sha256": "ec82474c15aaa0b071b58fdb94fb989224fd4d44b1916dbcd0038b8d11a35fc9",
+          "size": 1799415776
+        },
+        "cohere-transcribe-2-q8_0.gguf": {
+          "url": "https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/22225efed010d41d55c7b6e188111088fab07be4/cohere-transcribe-2-q8_0.gguf",
+          "sha256": "4f9e7fa9b5af1f4f993d6984f2218ffa38502a8578dc821f99aecefbea561820",
+          "size": 2313732064
+        }
+      }
+    },
+    "cstr/cohere-transcribe-2.0-nano-GGUF": {
+      "revision": "e6ea048e799a67d0d41085ccb48d72f34a6aaecb",
+      "files": {
+        "cohere-transcribe-2-nano-f16.gguf": {
+          "url": "https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/e6ea048e799a67d0d41085ccb48d72f34a6aaecb/cohere-transcribe-2-nano-f16.gguf",
+          "sha256": "c3dca05556a881d37d9af2aeeb0b0fe90b2c11be9fda668369522524887f824c",
+          "size": 918603776
+        },
+        "cohere-transcribe-2-nano-q4_k.gguf": {
+          "url": "https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/e6ea048e799a67d0d41085ccb48d72f34a6aaecb/cohere-transcribe-2-nano-q4_k.gguf",
+          "sha256": "8371a9b6f043166d2775094de78bf070f949959abb5739be247c5300b8deb3b6",
+          "size": 283641920
+        },
+        "cohere-transcribe-2-nano-q5_0.gguf": {
+          "url": "https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/e6ea048e799a67d0d41085ccb48d72f34a6aaecb/cohere-transcribe-2-nano-q5_0.gguf",
+          "sha256": "7e5210d82e3912b26619ab586479a6ba06025fe2bcc65570063792aab4d49b1b",
+          "size": 338856000
+        },
+        "cohere-transcribe-2-nano-q5_k.gguf": {
+          "url": "https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/e6ea048e799a67d0d41085ccb48d72f34a6aaecb/cohere-transcribe-2-nano-q5_k.gguf",
+          "sha256": "3382370e11f8bc6bf69e98873af20fc8fdb04f30bdc57521640f740405f5acbe",
+          "size": 338856000
+        },
+        "cohere-transcribe-2-nano-q6_k.gguf": {
+          "url": "https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/e6ea048e799a67d0d41085ccb48d72f34a6aaecb/cohere-transcribe-2-nano-q6_k.gguf",
+          "sha256": "77919e89a45e898e34c73c91a2cecf1d7376ff7aed42422776596a3b3753a968",
+          "size": 397520960
+        },
+        "cohere-transcribe-2-nano-q8_0.gguf": {
+          "url": "https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/e6ea048e799a67d0d41085ccb48d72f34a6aaecb/cohere-transcribe-2-nano-q8_0.gguf",
+          "sha256": "190d17c4cc5eb57cea55d4b8dae41ec1c033c6f7e8a7bd1efcd526d0cc4e9037",
+          "size": 504498240
+        }
+      }
+    },
     "cstr/data2vec-audio-960h-GGUF": {
       "revision": "4c31343ca7ea36c1b47ce39c453ae633a5489da4",
       "files": {
@@ -1133,6 +1208,41 @@
           "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en-q5_1.bin",
           "sha256": "c77c5766f1cef09b6b7d47f21b546cbddd4157886b3b5d6d4f709e91e66c7c2b",
           "size": 32166155
+        }
+      }
+    },
+    "handy-computer/canary-180m-flash-gguf": {
+      "revision": "8b01fc77ac169a0a05c5c0332bbfe54acf65c26f",
+      "files": {
+        "canary-180m-flash-F16.gguf": {
+          "url": "https://huggingface.co/handy-computer/canary-180m-flash-gguf/resolve/8b01fc77ac169a0a05c5c0332bbfe54acf65c26f/canary-180m-flash-F16.gguf",
+          "sha256": "ae293ae01819e3279c0e7ea8fb3e814e60ecb0380d68debd11d51e93da328871",
+          "size": 381632288
+        },
+        "canary-180m-flash-F32.gguf": {
+          "url": "https://huggingface.co/handy-computer/canary-180m-flash-gguf/resolve/8b01fc77ac169a0a05c5c0332bbfe54acf65c26f/canary-180m-flash-F32.gguf",
+          "sha256": "244ea53ee99e4763579143f7b0f8d001a42af8300aa1f7b4cbf44520a1314266",
+          "size": 756498208
+        },
+        "canary-180m-flash-Q4_K_M.gguf": {
+          "url": "https://huggingface.co/handy-computer/canary-180m-flash-gguf/resolve/8b01fc77ac169a0a05c5c0332bbfe54acf65c26f/canary-180m-flash-Q4_K_M.gguf",
+          "sha256": "0bcbac1d05674625393ac6be663a04d34341e39ea14cd172d4cd35d958343da8",
+          "size": 139223840
+        },
+        "canary-180m-flash-Q5_K_M.gguf": {
+          "url": "https://huggingface.co/handy-computer/canary-180m-flash-gguf/resolve/8b01fc77ac169a0a05c5c0332bbfe54acf65c26f/canary-180m-flash-Q5_K_M.gguf",
+          "sha256": "73c4861a43fe848cc7a64c179c08da04e985efac03f3e4684a3f5e94a1bb33fe",
+          "size": 158704416
+        },
+        "canary-180m-flash-Q6_K.gguf": {
+          "url": "https://huggingface.co/handy-computer/canary-180m-flash-gguf/resolve/8b01fc77ac169a0a05c5c0332bbfe54acf65c26f/canary-180m-flash-Q6_K.gguf",
+          "sha256": "c0c6733fb8b268b1774b11778904fad8325334a2d3ab57cb7cd7ecf4b1fb01e0",
+          "size": 176291616
+        },
+        "canary-180m-flash-Q8_0.gguf": {
+          "url": "https://huggingface.co/handy-computer/canary-180m-flash-gguf/resolve/8b01fc77ac169a0a05c5c0332bbfe54acf65c26f/canary-180m-flash-Q8_0.gguf",
+          "sha256": "f942ab746040b531a29ab78ca3afc8dc9564efd8e4c942b5541e53644be9c408",
+          "size": 218447648
         }
       }
     },

@@ -139,7 +139,7 @@ void main() {
       // Whisper is always built in.
       expect(backends, contains('whisper'),
           reason: 'libwhisper should always include the whisper backend');
-      // The 11 ASR backends we already shipped before this session.
+      // ASR backends the app relies on.
       // If the bundled libwhisper drops one, the CrisperWeaver UI
       // surfaces "Rebuild CrispASR with the X backend linked in" for
       // every model download — catch that here, fast.
@@ -149,6 +149,7 @@ void main() {
         'canary-ctc',
         'qwen3',
         'cohere',
+        'cohere_v2',
         'granite',
         'fastconformer-ctc',
         'voxtral',
@@ -421,6 +422,18 @@ void main() {
         // schwammes" and "Spülen" as "schleudern". (A synthetic Pocket TTS
         // clip gave 57% on one run and 100% on another — not evidence.)
         'hojo-asr',
+
+        // New in CrispASR 0.8.49-0.8.59 without a surface in the app:
+        // source separation (mini-bs-roformer, scnet), noise removal
+        // (voice-isolator) and voice conversion (meanvc2; see rvc-svc).
+        'mini-bs-roformer',
+        'scnet',
+        'voice-isolator',
+        'meanvc2',
+        // TTS not yet tried through the app's session path. arktts
+        // (Audio8) is also CC-BY-NC.
+        'arktts',
+        'zonos3',
 
         // Current CrispASR exposes Hikari, but its model has not been
         // published in the registry. It accepts English source audio only.

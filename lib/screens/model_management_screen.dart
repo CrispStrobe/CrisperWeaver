@@ -101,7 +101,8 @@ class _ModelManagementScreenState extends ConsumerState<ModelManagementScreen> {
       _whisperModels = await modelService.getWhisperCppModels();
     } catch (e) {
       if (!mounted) return;
-      _showErrorDialog(AppLocalizations.of(context).modelsLoadFailed(e.toString()));
+      _showErrorDialog(
+          AppLocalizations.of(context).modelsLoadFailed(e.toString()));
     }
 
     if (!mounted) return;
@@ -149,14 +150,23 @@ class _ModelManagementScreenState extends ConsumerState<ModelManagementScreen> {
   Future<void> _showAddHfRepoDialog() async {
     final l10n = AppLocalizations.of(context);
     final repoController = TextEditingController();
-    final allBackends = ['auto', ..._safeAvailableBackends()];
-    const initialBackend = 'auto';
+    final allBackends = _safeAvailableBackends();
+    // The categories a custom repo can fill; null derives it from the model.
+    final kinds = <ModelKind?, String>{
+      null: l10n.modelsHfRepoKindAuto,
+      ModelKind.asr: l10n.modelsFilterAsr,
+      ModelKind.tts: l10n.modelsFilterTts,
+      ModelKind.translate: l10n.modelsFilterTranslate,
+      ModelKind.chatLlm: l10n.modelsKindFilterChatLlm,
+    };
     final result = await showDialog<_AddHfRepoForm?>(
       context: context,
       builder: (ctx) {
-        String selectedBackend = initialBackend;
+        String selectedBackend = 'auto';
+        ModelKind? selectedKind;
         return StatefulBuilder(
           builder: (ctx, setLocal) => AlertDialog(
+            scrollable: true,
             title: Text(l10n.modelsHfRepoTitle),
             content: SizedBox(
               width: 480,
@@ -175,7 +185,26 @@ class _ModelManagementScreenState extends ConsumerState<ModelManagementScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  DropdownButtonFormField<ModelKind?>(
+                    initialValue: selectedKind,
+                    decoration: InputDecoration(
+                      labelText: l10n.modelsHfRepoKindLabel,
+                      helperText: l10n.modelsHfRepoKindHelper,
+                      helperMaxLines: 2,
+                    ),
+                    items: [
+                      for (final k in kinds.entries)
+                        DropdownMenuItem(value: k.key, child: Text(k.value)),
+                    ],
+                    onChanged: (v) => setLocal(() {
+                      selectedKind = v;
+                      selectedBackend = 'auto';
+                    }),
+                  ),
+                  const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
+                    // Its choices depend on the category.
+                    key: ValueKey(selectedKind),
                     initialValue: selectedBackend,
                     decoration: InputDecoration(
                       labelText: l10n.modelsHfRepoBackendLabel,
@@ -183,7 +212,10 @@ class _ModelManagementScreenState extends ConsumerState<ModelManagementScreen> {
                       helperMaxLines: 2,
                     ),
                     items: [
-                      for (final b in allBackends)
+                      for (final b in [
+                        'auto',
+                        ..._backendsFor(selectedKind, allBackends)
+                      ])
                         DropdownMenuItem(value: b, child: Text(b)),
                     ],
                     onChanged: (v) {
@@ -203,7 +235,10 @@ class _ModelManagementScreenState extends ConsumerState<ModelManagementScreen> {
                   final id = repoController.text.trim();
                   if (id.isEmpty || !id.contains('/')) return;
                   Navigator.of(ctx).pop(
-                    _AddHfRepoForm(repoId: id, backend: selectedBackend),
+                    _AddHfRepoForm(
+                        repoId: id,
+                        backend: selectedBackend,
+                        kind: selectedKind),
                   );
                 },
                 child: Text(l10n.modelsHfRepoProbe),
@@ -216,17 +251,10 @@ class _ModelManagementScreenState extends ConsumerState<ModelManagementScreen> {
     if (result == null) return;
     setState(() => _probing = true);
     try {
-      // When the user picks "auto", register with a 'whisper' placeholder
-      // for the probe pass. The real backend is recovered from the GGUF
-      // architecture metadata once the file is on disk — both after a
-      // download (ModelService) and again at load time (CrispasrEngine,
-      // which also covers manually-placed files). Users who want to skip
-      // the guesswork can pick a concrete backend from the dropdown.
-      final probeBackend =
-          result.backend == 'auto' ? 'whisper' : result.backend;
       final added = await ref.read(modelServiceProvider).probeHfRepoForBackend(
             repoId: result.repoId,
-            backend: probeBackend,
+            backend: result.backend,
+            kind: result.kind,
           );
       if (!mounted) return;
       final msg = added.isEmpty
@@ -319,13 +347,26 @@ class _ModelManagementScreenState extends ConsumerState<ModelManagementScreen> {
     'canary-ctc',
     'qwen3',
     'cohere',
+    'cohere_v2',
     'granite',
     'fastconformer-ctc',
     'voxtral',
     'voxtral4b',
     'moonshine',
     'wav2vec2',
+    'm2m100',
+    'madlad',
+    'marian',
   ];
+
+  /// The backends of [all] that run models of [kind]. Translation and chat
+  /// LLMs run through CrispASR's chat API, which is not a session backend.
+  static List<String> _backendsFor(ModelKind? kind, List<String> all) => [
+        for (final b in all)
+          if (kind == null || ModelCatalog.kindForBackend(b) == kind) b,
+        if (kind == ModelKind.translate) 'llm-translate',
+        if (kind == ModelKind.chatLlm) 'chat',
+      ];
 
   /// Returns the runtime CrispASR backend list unioned with the curated
   /// [_knownBackends] set, so the dropdown always offers the common
@@ -417,9 +458,8 @@ class _ModelManagementScreenState extends ConsumerState<ModelManagementScreen> {
     // hunt in the description, so a voice tagged only in `languages`
     // (live HF probe) filters identically to a static catalogue row.
     if (_kindFilter == ModelKind.voice && _voiceLangFilter.isNotEmpty) {
-      filtered = filtered
-          .where((m) => m.matchesLanguage(_voiceLangFilter))
-          .toList();
+      filtered =
+          filtered.where((m) => m.matchesLanguage(_voiceLangFilter)).toList();
     }
     // Backend filter (parakeet, whisper, voxtral, ...). Empty = any.
     if (_backendFilter.isNotEmpty) {
@@ -679,8 +719,7 @@ class _ModelManagementScreenState extends ConsumerState<ModelManagementScreen> {
         codes = hit == null ? const <String>[] : <String>[hit.group(1)!];
       }
       for (final c in codes) {
-        langCounts.update(ModelCatalog.normalizeLanguageCode(c),
-            (v) => v + 1,
+        langCounts.update(ModelCatalog.normalizeLanguageCode(c), (v) => v + 1,
             ifAbsent: () => 1);
       }
     }
@@ -740,8 +779,8 @@ class _ModelManagementScreenState extends ConsumerState<ModelManagementScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    AppLocalizations.of(context)
-                        .modelsDownloadedOfTotal(downloadedCount, models.length),
+                    AppLocalizations.of(context).modelsDownloadedOfTotal(
+                        downloadedCount, models.length),
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   Text(
@@ -910,8 +949,7 @@ class _ModelManagementScreenState extends ConsumerState<ModelManagementScreen> {
     );
   }
 
-  Widget _badge(String text, Color background, Color foreground) =>
-      Container(
+  Widget _badge(String text, Color background, Color foreground) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
           color: background,
@@ -1319,9 +1357,10 @@ class _ModelManagementScreenState extends ConsumerState<ModelManagementScreen> {
 /// Captured from the "Add from HuggingFace repo" dialog. The screen
 /// uses two fields verbatim — no need for a richer model.
 class _AddHfRepoForm {
-  _AddHfRepoForm({required this.repoId, required this.backend});
+  _AddHfRepoForm({required this.repoId, required this.backend, this.kind});
   final String repoId;
   final String backend;
+  final ModelKind? kind;
 }
 
 /// Type-ahead backend filter for the Models screen. Mirrors the

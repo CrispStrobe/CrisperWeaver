@@ -7,6 +7,7 @@ the [GitHub releases page](https://github.com/CrispStrobe/CrisperWeaver/releases
 
 ### Added
 
+- Jais ASR: Arabic with dialect tags, plus English.
 - Canary 180M Flash: a compact, commercial-use multilingual ASR model for
   English, German, Spanish and French. The Models screen offers Q4_K_M for the
   smallest transcription download and Q5_K_M as the smallest locally validated
@@ -15,6 +16,9 @@ the [GitHub releases page](https://github.com/CrispStrobe/CrisperWeaver/releases
 
 ### Changed
 
+- CrispASR updated from 0.8.43 to 0.8.59 plus the fixes after it: several
+  speech recognizers decode faster, and Cohere Transcribe 2 recovers from
+  repetition loops.
 - AAC files (`.m4a`, `.aac`, `.mp4`) are now read with the operating system's
   decoder on macOS, iOS and Windows, as Android already did. The app no longer
   bundles an AAC codec. On Linux, AAC needs ffmpeg, or GStreamer with its tools and
@@ -23,10 +27,20 @@ the [GitHub releases page](https://github.com/CrispStrobe/CrisperWeaver/releases
 
 ### Fixed
 
+- Models added from a Hugging Face repo were always listed under speech
+  recognition, so a translation model never appeared on the Translate screen.
+  The dialog now asks for a model type (or detects it), and the type is kept
+  after the download and across restarts. Translation LLMs such as Hunyuan-MT
+  can be added this way too (#48).
 - Speech-translation target languages now reach the worker-isolate session used
   by the default Android transcription path. Selecting different source and
   target languages for Canary therefore invokes translation instead of silently
   returning a same-language transcript.
+
+## [1.0.1] — 2026-12-07
+
+- Added on-device Cohere Transcribe 2.0 and Transcribe 2.0 Nano. Both offer
+  automatic language detection and native word timestamps in 14 languages.
 
 ## [0.14.3] — 2026-10-17
 
