@@ -19,6 +19,7 @@ archived to HISTORY.md under its original number.
 - [B. What to do next](#b-what-to-do-next)
 - [C. How to work in this repo](#c-how-to-work-in-this-repo)
 - [D. Live captions + translation](#d-live-captions--translation)
+- [H. Local speech-production workflows](#h-local-speech-production-workflows--independent-requirements-2026-12-19)
 
 **Reference (stable numbering — cited from code)**
 1. [Engine status](#1-engine-status)
@@ -923,3 +924,325 @@ level in the official ONNX SDK archive. The fetcher now normalizes the layout;
 a real download, cache reuse and C++ header compile pass. Release 0.14.2 build
 101 pins this repair (2bf39c58), superseding the failed 0.14.1 release attempt
 without moving its tag. TestFlight delivery remains pending.
+
+---
+
+## H. Local speech-production workflows — independent requirements (2026-12-19)
+
+**Status:** proposed, no implementation or feature-completion claims. A
+public-documentation-only product survey of VoiceStudio at
+[`24370011211a`](https://github.com/debpalash/VoiceStudio/blob/24370011211af4dd5b58e3844cb4da656849c999/README.md)
+(v0.6.2-beta.1 merge) identifies useful workflow patterns. It is not a
+proposal to port the AGPL-3.0 application, its look, or its code. CrisperWeaver
+is already AGPL-3.0-or-later; that existing project licence stays unchanged,
+and the stricter ecosystem rule against importing third-party copyleft
+implementation remains in force. The survey did not inspect VoiceStudio
+source code, run its app, or establish that all documented features work.
+
+**Baseline / non-goals.** We already have local ASR/TTS, models and
+companion downloads/resume, a browser runtime, presets, persistent batch
+queue, watched folders, system hotkeys, waveform/transcript editing,
+speaker renaming, comparison, glossary, voice design/cloning, caption
+exports, live spoken translation (§D), and an opted-in local HTTP
+server (§7). Build on them, not parallel versions. What is missing from
+that documented baseline is an integrated, revision-aware offline
+production flow: corrections that preserve the source, editable timed
+projects, resumable per-item synthesis, trustworthy output quality and
+model/resource readiness, and controlled automation. CrispASR owns
+inference, truthful capability/quality reports, and engine/pure-audio
+primitives; CrisperWeaver owns persistence, all screens, orchestration,
+human review, consent, disclosures and export routes.
+
+Keep B1–B6 as the ship and on-device verification priorities. H0 is a
+condition of every H item; H1/H2/H6 are independently useful and are the
+first incremental app work. H3 is the MVP production flow; H4/H5 extend
+it; H7 is subsequent automation, not a prerequisite for dubbing. Desktop
+first for nontrivial media/background work, then separately prove mobile
+and browser/Lite limits. No requirement implies a network request,
+download or cloud fallback without the existing explicit user choice.
+Remote inference, remote GPU workers, telephony/voice agents, voice
+conversion, arbitrary plugins and music generation are out of scope.
+
+### H0. Clean-room and dependency/preflight gate (standing, P0)
+
+- [ ] Keep this requirements section and the cited public-facing
+  descriptions as the handoff; do not copy VoiceStudio's code (including
+  scripts, tests, algorithms expressed as source, schemas or API payloads),
+  UI arrangement/artwork, prompts, fixtures, model bundles, voice samples,
+  build/install logic or docs wording. Build independent Flutter/Dart
+  workflows over our own existing services and CrispASR ABI. Keep
+  competitive research and implementation separate; future implementation
+  reviews these requirements and independently licensed upstream specs,
+  not VoiceStudio sources. Record implementer provenance/independent
+  references and design choices in PRs.
+- [ ] Before enabling any new dependency or downloadable bundle, inventory
+  the exact library, executable/runtime, codec, transitive dependencies,
+  weights/checkpoint, tokenizer, voice, companions, data and respective
+  SPDX/licence terms, origin and immutable revision/hash. Prefer MIT,
+  BSD, Apache-2.0; only use an explicitly approved licence exception
+  (e.g. accepted MPL-2.0) after obligations review. Unknown, noncommercial,
+  incompatible copyleft and execution-only licensing are not grounds for
+  shipping in the production path (including model packs); keep existing
+  intentional exclusions. VoiceStudio's default OmniVoice checkpoint is
+  documented as noncommercial; do not infer eligible weights from an
+  engine's source licence or from catalogue presence. No new download
+  host or opaque executable is introduced by this plan.
+- [ ] Re-open §B5's compliance audit and update PRIVACY.md, AI_ACT_RISK.md,
+  user disclosures/claims for any changed surface. In particular no
+  emotion/affect recognition or inference from reference recordings, no
+  open-roster identification, no automatic voice cloning from diarisation
+  or imported audio, and no authority/consent inferred from access to a
+  file. Cloning remains explicitly consent-gated with local-only
+  biometric/reference handling and current synthetic-content controls.
+- **Done when:** PR licence/provenance matrix independently confirms
+  every shipped asset and code dependency; source/screenshot/test fixture
+  copying is absent; the existing licensing and compliance tests and
+  documented platform/flavour path audit cover the new routes.
+  Block unresolved cases, do not lower existing requirements to claim parity.
+
+### H1. Preserve raw recognition and editable transcript revisions (P1)
+
+**Inspiration:** [documented transcription review](https://github.com/debpalash/VoiceStudio/blob/24370011211af4dd5b58e3844cb4da656849c999/docs/electron-transcriptions.md).
+Reuse HistoryService, transcript editor, cleanup and AlignerService.
+Existing in-place editing updates History JSON; retain that UX but add
+a versioned, reversible source/edited/cleaned-or-translated representation
+with distinct origin information and stable segment IDs. Keep original
+timing/confidence tied to the source words; altered/inserted text has
+unknown timing unless independently aligned against the audio. Explicit
+compare, restore and re-export the selected revision. An interrupted or
+failed background recognition/cleanup must not destroy the last complete
+revision; no automatic rerun. Depend on CrispASR timed-ASR quality metadata
+(CRVS03), not invented word timings.
+
+- [ ] Versioned backward-compatible migration of History and export
+  selection; revision lineage, original snapshot and user-selected current
+  edition; reuse existing disclosure fields and alignment service.
+- **Done when:** model-free multi-cue tests edit one word, remove a
+  sentence and insert text; source stays byte-equivalent, edited timing is
+  not falsely presented as recognized/aligned, restore survives restart,
+  and exports identify version/origin and never silently lose AI marks.
+  Legacy histories load, failed/cancelled jobs preserve the selected
+  completed copy, and deleting the history removes linked revisions.
+
+### H2. Model readiness planner and real device evidence (P1)
+
+**Inspiration:** [model download guidance](https://github.com/debpalash/VoiceStudio/blob/24370011211af4dd5b58e3844cb4da656849c999/docs/downloading-models.md)
+and [README platform/model claims](https://github.com/debpalash/VoiceStudio/blob/24370011211af4dd5b58e3844cb4da656849c999/README.md).
+Extend ModelService, StarterModels, memory/diagnostics and §B0 rather
+than replacing their current catalogue/cache. A task-oriented installation
+plan (e.g. transcription, translation, narration, timed speech) presents
+the *minimal eligible* ASR/TTS/translator/aligner and required companion
+set, exact missing download bytes versus cached bytes when known, disk
+headroom, available/unsupported capabilities, licences and model/device
+limits before asking to fetch. Show indeterminate status honestly when
+unknown. Consume CrispASR capability/license manifests (CRVS01) and
+runtime/device/phase telemetry (CRVS02). Keep curated installed-model
+path explicit; expose a non-invasive local health probe for an installed
+model on its actual supported runtime and actionable CPU fallback
+warnings. No pretend GPU success from an adapter name or silent
+downgrade/change of model. Do not copy external model-pack definitions,
+downloaders, mirror lists, or installer commands. No automatic mirror.
+
+- [ ] Add thin app-side readiness and preflight UI for existing downloads,
+  runtime discovery, local-only phase/duration/memory/RTF diagnostics.
+  Evaluate throughput bottlenecks before any extra parallel-range download
+  work; retain byte-exact resumability/integrity and explicit URL policy.
+- **Done when:** EN/DE task fixture with a cached asset and a missing
+  companion gives correct remaining bytes (or explicit unknown),
+  licence/availability gating and cancel/resume; offline, low-disk,
+  missing-runtime, wrong-language and failed-GPU probes give specific
+  results. Tests prove rejected/cancelled manifests do not publish partial
+  files and no second AI provider is used. Record actual measured cold/warm
+  performance on representative M1, CPU and accelerator hosts, report
+  device and artifact revision, and do not broaden supported claims without
+  real-built-app evidence; browser/Lite policy remains unchanged.
+
+### H3. Offline timed-language production project (P1 after H1/H2)
+
+**Inspiration:** [documented dubbing workflow](https://github.com/debpalash/VoiceStudio/blob/24370011211af4dd5b58e3844cb4da656849c999/docs/electron-dubbing.md).
+This is a non-live project using our audio editor/history,
+TextTranslationService, glossary and TtsService, not a second live-caption
+mode. Initial MVP uses local audio or local SRT/VTT, optionally paired
+source and target subtitles; no new video stack or URL downloader.
+Prepare/import separately from inference, persist stable source-relative
+cue identifiers, original transcript, reviewed per-language text and
+timing, anonymous speaker labels, per-cue manual timing edits, and user
+selected preset/synthetic voice assignment per speaker. Existing
+speaker renaming must not implicitly identify a person or enroll a clone.
+Imported, user-written and translated text have distinct provenance; an
+intentional silent cue is not a translation failure. Let users edit,
+search, review, audition, undo, and re-open a cue after seeking the
+source; preserve original and other language editions. Existing glossary
+is shared; translator and local models are explicitly selected.
+Keep independently reviewed per-language voice assignments and timing.
+If a user chooses cloning for a speaker, reuse our consent-gated wizard
+individually; saved consent and identity must remain appropriate for each
+use/output, and withdrawal/deletion must invalidate dependent takes.
+No deriving a reference voice automatically from a source clip.
+
+- [ ] Persist project revisions atomically, distinguish source/translation/
+  speech/assembled-export readiness, and validate inputs before
+  model initialization (malformed subtitles, missing/ambiguous languages,
+  cue windows and reference consent). Add independent, accessible Flutter
+  project/editor UX with progress and localized strings.
+- [ ] Reuse existing ASR/diarisation/alignment for source audio; skip ASR
+  when accepted source subtitles suffice; skip translation on provided
+  target text. Generate through capability-aware TTS and fixed source-time
+  windows, warn about overflow/quality and offer manual shortening or
+  timing adjustment; never silently truncate speech or shift downstream
+  cues. Depend on independently validated CrispASR cue-fit primitives
+  (CRVS04); until available, fail an overlong cue with an actionable
+  warning instead of intrusive automatic processing.
+- **Done when:** a two-speaker, multi-cue fixture can be imported from
+  audio or subtitle-only, translated into two languages, saved/reopened,
+  edited and auditioned with original timing and per-language edits
+  intact. No overlap/cumulative drift on supported nonoverlapping cue
+  exports; explicitly reject unsupported overlap cases. Output standalone
+  WAV and reviewed subtitle formats first; unfilled cues and missing
+  voices block generation; only permitted consent-checked voices can
+  render. Verify on a real model and built desktop app with synthetic or
+  consented fixtures.
+
+### H4. Durable rendering and long-form narration (P2 after H3)
+
+**Inspiration:** [dubbing guidance](https://github.com/debpalash/VoiceStudio/blob/24370011211af4dd5b58e3844cb4da656849c999/docs/electron-dubbing.md) and
+[long-form narration](https://github.com/debpalash/VoiceStudio/blob/24370011211af4dd5b58e3844cb4da656849c999/docs/electron-longform.md). Extend existing
+BatchQueueService/BatchPersistenceService rather than spawning an unrelated
+queue. Generate local per-cue/per-section artifacts with independently
+documented cache identity derived only from effective inputs (text, timing
+and voice/consent version, language, supported style/speed/seed, complete
+model identity, synthesis and postprocess settings). Changing a cue or
+voice invalidates dependent artifacts; assembly settings invalidate only
+assembly. Keep limited alternate takes with explicit audition and
+selection; prepare a work estimate and per-item status, support cancel
+and resume after verified committed checkpoints, and preserve the prior
+published playable mix until replacement completes. Changed or cancelled
+jobs must not publish stale outputs as current. Audio must remain playable
+without an available inference model. Add chapter/script narration from
+TXT/Markdown, named projects and a chapter cue sheet using actual export
+durations; richer document import or M4B/video containers only after
+licence/platform feasibility review. Bound disk, memory and parallel job
+resources, preserve references and allow erasure; no private data in Git.
+
+- [ ] Add durable per-item generation and assembly, explicit progress/
+  failure/cancel states, verified artifact reuse, render revision and export
+  validation. Reuse the same TTS and synthetic-output pipeline for
+  narration, timed projects and standalone synthesis.
+- **Done when:** a four-cue test changes one line and only rerenders that
+  line plus assembly (other checked artifact digests unchanged); change
+  inherited model/voice settings and all dependent takes rerender; consent
+  withdrawal blocks old-dependent exports. Killing/reopening midway
+  resumes a verified remainder only on request, prior mix still plays and
+  chapter/time totals match final audio. Long fixtures show bounded memory
+  and cancellation before a replacement is published, with actual model
+  smoke on a built desktop release. All generated and mixed output surfaces
+  re-enter marking/disclosure checks rather than assuming input marks
+  survive processing.
+
+### H5. Studio output quality and repeatable takes (P2; H2 first)
+
+**Inspiration:** [documented audio quality](https://github.com/debpalash/VoiceStudio/blob/24370011211af4dd5b58e3844cb4da656849c999/docs/audio-quality.md)
+and [voice design](https://github.com/debpalash/VoiceStudio/blob/24370011211af4dd5b58e3844cb4da656849c999/docs/electron-voice-design.md). Augment the
+existing synthesis and pronunciation lexicon, not another design screen.
+For backends reporting support, expose explicit repeatable sampling/seed,
+speed, optional duration and user-specified neutral acoustic settings
+only; no affect recognition from input. Saved settings create a revision,
+not a promise of bit-for-bit repeatability on unsupported runtimes.
+Separate original/native-rate editing master from delivery export.
+Offer editing precision and actual channel/sample rate/size only where
+CrispASR CRVS05 or our existing codec can preserve it, never label
+upsampled/quantized PCM as higher-precision original. Provide opt-in,
+non-destructive local signal checks (clipping, silence, invalid samples,
+duration/level) with seek-to-time warnings, not unsupported voice similarity
+or subjective quality claims. Optional ASR loopback compares intelligibility
+to the script without collecting user audio or identifying speakers; expose
+limitations.
+
+- [ ] Quality controls use a capability matrix and current lawful
+  provenance/marking on audition, saved takes, compressed output, server
+  and export. Optional mastering remains separate, with version/format
+  evidence; reapply/verify marks on newly processed output. Any video
+  container/stem mix work is separately deferred behind H0 and the
+  existing §5.1.9 restriction, not a hidden FFmpeg dependency. For a
+  future media path, prefer reuse of CrispAudio with independently
+  audited codecs and legally usable synthetic fixtures.
+- **Done when:** fixtures verify finite samples, actual header/sample
+  precision and channel/rate, seekable warnings without modification,
+  backend's supported settings only, no asserted reproducibility absent
+  measurement, final playback and published bytes match the chosen
+  version, and audio marking/disclosure survives each output route or
+  publication fails explicitly. Baked, designed and consented clone
+  cases all pass compliance-boundary tests; add actual engine A/B
+  measurements with public or self-recorded fixtures and document scope.
+
+### H6. Reliable desktop dictation handoff (P1, independent of H3–H5)
+
+**Inspiration:** [documented dictation experience](https://github.com/debpalash/VoiceStudio/blob/24370011211af4dd5b58e3844cb4da656849c999/docs/features/dictation.md).
+Our system hotkey already supports push/toggle recording. Improve the
+short-form result handoff (optional floating status, truthful elapsed
+status, local preset vocabulary, explicit paste/copy and recoverable
+transcript) while reusing existing capture/permissions and local engine.
+Bind insertion to the originally selected user target only; if that
+window/focus/permission changes, do not inject into another window or
+auto-submit anything. Offer an explicit copy or result panel instead.
+If using the clipboard, preserve its original contents on successful
+insert only while still our own value; never overwrite a later user copy.
+Respect OS-specific accessibility/input permission; skip unsupported
+platforms. No reading background application contents.
+
+- [ ] Add target tracking, cancel/fallback/status and per-app integration
+  tests using only platform-native, permitted APIs. No new network
+  destination and no assumption a Wayland/macOS/Windows integration
+  works before actual testing.
+- **Done when:** push and toggle work in a built app; focus switch,
+  cancellation, denied permission, destroyed target and intervening user
+  clipboard change leave speech retrievable but never inserted into a
+  wrong field. No clipboard overwrite on a later copy. Record real
+  macOS/Windows/Linux results and supported paths, EN/DE ARB parity.
+
+### H7. Typed local recipes and least-privilege automation (P3)
+
+**Inspiration:** [documented local workflow feature](https://github.com/debpalash/VoiceStudio/blob/24370011211af4dd5b58e3844cb4da656849c999/docs/calls.md)
+(audio/text workflow portions only) and [MCP guide](https://github.com/debpalash/VoiceStudio/blob/24370011211af4dd5b58e3844cb4da656849c999/docs/mcp.md).
+A minimal reusable preset extension can compose local file→ASR→local
+translation→TTS→export, or text→narration; use our services/queue with
+typed, validated linear steps, explicit inputs/outputs/models and
+capabilities. No arbitrary code/action nodes, plugins, telephony or
+remote scheduler. Require explicit run/retry, show a changed-settings
+or dependency readiness indicator, checkpoint steps as in H4, never
+auto-launch inference on reopen. Validate all settings and licence/
+consent requirements before work; cancellation stops scheduling. No new
+cloud fallback and no biometric profile access via recipes. After the
+queue/recipes work, evaluate common CrispASR service contracts (CRVS06)
+and an optional authenticated local MCP adapter over the existing §7
+server, independently designed for **installed legal-model inventory,
+health, user-approved transcription/narration jobs, job status and
+cancellation**, not an API-compatible VoiceStudio clone. No arbitrary
+filesystem / history dump / voice enrolment or cloning via automation;
+user-selected existing synthetic voices only. Scope file access to
+explicit grants, bound inputs/work/retention, do not return unbounded
+audio inline, redact log/diagnostic data, and require explicit
+per-job approval for generation. Remain off by default and ordinarily
+loopback-only; respect Full/Lite and mobile/browser policy, never enable
+network ingress to make a local feature work.
+
+- [ ] Reuse the same validated queue, model readiness, selected local
+  services, disclosure/consent and artifact publishing boundaries across
+  UI and optional adapter.
+- **Done when:** model-free tests catch invalid step types,
+  unsupported models, and missing grants before compute; cancel/restart
+  checkpoint and dependency invalidation tests run; deleting the recipe
+  removes only its owned work and not original user media.
+  Built desktop smoke runs one local recipe and optionally a real local
+  MCP client; unauthorized reads/jobs, remote connections, ungated clone
+  requests and Lite policy violations remain refused, and output matches
+  direct-app disclosures. Keep optional automation off builds that
+  cannot enforce these controls.
+
+**Verification discipline for H:** new code must pass §C's Flutter
+analysis/full test suite, real-engine dispatch tests (not only mocked
+FFI), independent UI tests for all enabled surfaces, and §B6's real
+build walk-through. Add focused EN/DE fixtures using entirely original
+or clearly licensed recordings/text; no source or media from the
+survey. Preserve documented limitations and keep each item unchecked
+until its acceptance evidence exists.
