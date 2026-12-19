@@ -4,9 +4,10 @@ import 'dart:isolate';
 
 import 'package:archive/archive.dart' show ZipDecoder;
 import 'package:dio/dio.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
 import 'package:crypto/crypto.dart';
+
+import '../utils/app_storage.dart';
 import '../constants/build_flavor.dart';
 import '../native/crispasr_import.dart' as crispasr;
 import '../native/crispasr_detect_import.dart' as crispasr_detect;
@@ -96,10 +97,9 @@ class ModelService {
     String baseDirPath;
     // On iOS, prefer the App Group container so model downloads survive
     // `flutter install` (which uninstalls the old build first, wiping
-    // the per-app `Documents/` sandbox). Other platforms keep the
-    // historical layout — macOS / Linux / Windows / Android either
-    // disable the sandbox entirely (macOS) or persist `Documents/`
-    // across normal updates.
+    // the per-app `Documents/` sandbox). Other native platforms use
+    // the app's managed storage root (portable data on Windows, the
+    // historical Documents layout on macOS, Linux and Android).
     //
     // App Group identity matches the one declared in
     // Runner.entitlements + ShareExtension.entitlements, so the Share
@@ -113,23 +113,22 @@ class ModelService {
         Log.instance.i('model', 'Using App Group container for models',
             fields: {'path': groupPath});
       } else {
-        final appDir = await getApplicationDocumentsDirectory();
+        final appDir = await AppStorage.root();
         baseDirPath = appDir.path;
         Log.instance.w(
             'model', 'App Group resolve failed — falling back to docs dir',
             fields: {'path': appDir.path});
       }
     } else {
-      final appDir = await getApplicationDocumentsDirectory();
+      final appDir = await AppStorage.root();
       baseDirPath = appDir.path;
     }
     _modelsDir = path.join(baseDirPath, 'models');
-    await Directory(_modelsDir).create(recursive: true);
 
-    // Default sandbox layout. The custom-models-dir override
-    // (settingsService.customModelsDir) is consulted by `_whisperCppDir`
-    // on every read, so changing the setting takes effect immediately
-    // without re-running initialize().
+    // Create only the resolved model library. In particular, a valid custom
+    // models directory must not leave an unused models/ folder in app data.
+    // The override is consulted by whisperCppDir() on every read, so changes
+    // take effect immediately without re-running initialize().
     await Directory(whisperCppDir()).create(recursive: true);
 
     // Rename models whose catalogue filename changed under them, so a
@@ -231,7 +230,7 @@ class ModelService {
   /// `/Volumes/backups/ai/crispasr-models`) we point straight at that
   /// path so an existing on-disk library is reused without
   /// re-downloading. Otherwise falls back to the historical sandbox
-  /// path `<app-docs>/models/whisper_cpp`.
+  /// path `<app-data>/models/whisper_cpp`.
   ///
   /// Synchronous because every caller is downstream of `initialize()`,
   /// which already established `_modelsDir`. The override path is
@@ -1174,8 +1173,7 @@ class ModelService {
 
     // Use isolate for CPU-intensive checksum calculation
     final result = await Isolate.run(() async {
-      final bytes = await File(filePath).readAsBytes();
-      final digest = sha1.convert(bytes);
+      final digest = await sha1.bind(File(filePath).openRead()).first;
       return digest.toString();
     });
 
@@ -1240,6 +1238,24 @@ class ModelService {
     );
   }
 
+  /// Compare entire file contents with bounded memory. Equal file sizes alone
+  /// are not sufficient proof that it is safe to reuse or remove a copy.
+  static Future<bool> _sameFileContents(File first, File second) async {
+    if (await first.length() != await second.length()) return false;
+    final firstPath = first.path;
+    final secondPath = second.path;
+    return Isolate.run(() async {
+      final a = await sha256.bind(File(firstPath).openRead()).first;
+      final b = await sha256.bind(File(secondPath).openRead()).first;
+      return a == b;
+    });
+  }
+
+  static bool _overlappingPaths(String first, String second) =>
+      path.equals(first, second) ||
+      path.isWithin(first, second) ||
+      path.isWithin(second, first);
+
   /// Copy the complete resolved model store to [targetDirectory], verify each
   /// file, then atomically switch future loads/downloads to the new location.
   /// The source is retained until the UI asks for a second, explicit cleanup.
@@ -1252,13 +1268,19 @@ class ModelService {
     final target = Directory(targetDirectory).absolute;
     final sourcePath = path.normalize(source.path);
     final targetPath = path.normalize(target.path);
-    if (sourcePath == targetPath ||
-        path.isWithin(sourcePath, targetPath) ||
-        path.isWithin(targetPath, sourcePath)) {
+    if (_overlappingPaths(sourcePath, targetPath)) {
       throw const ModelException(
           'Choose a different folder, not the current folder or one inside it.');
     }
     await target.create(recursive: true);
+    // A symlink/junction can make two apparently different paths refer to
+    // the same (or nested) directories. Never move or clean up such a store.
+    if (await source.exists() &&
+        _overlappingPaths(await source.resolveSymbolicLinks(),
+            await target.resolveSymbolicLinks())) {
+      throw const ModelException(
+          'Choose a different folder, not the current folder or one inside it.');
+    }
 
     final files = <File>[];
     if (await source.exists()) {
@@ -1283,7 +1305,9 @@ class ModelService {
       await destination.parent.create(recursive: true);
       final sourceSize = await sourceFile.length();
       if (await destination.exists()) {
-        if (await destination.length() != sourceSize) {
+        if (path.equals(await sourceFile.resolveSymbolicLinks(),
+                await destination.resolveSymbolicLinks()) ||
+            !await _sameFileContents(sourceFile, destination)) {
           throw ModelException(
               'A different file already exists at ${destination.path}.');
         }
@@ -1291,7 +1315,7 @@ class ModelService {
         final partial = File('${destination.path}.crisper-copy');
         if (await partial.exists()) await partial.delete();
         await sourceFile.copy(partial.path);
-        if (await partial.length() != sourceSize) {
+        if (!await _sameFileContents(sourceFile, partial)) {
           await partial.delete();
           throw ModelException('Copy verification failed for $relative.');
         }
@@ -1325,14 +1349,19 @@ class ModelService {
       String sourceDirectory, String targetDirectory) async {
     final source = Directory(sourceDirectory).absolute;
     final target = Directory(targetDirectory).absolute;
-    if (path.normalize(target.path) != path.normalize(whisperCppDir()) ||
-        path.normalize(source.path) == path.normalize(target.path)) {
+    if (!path.equals(target.path, Directory(whisperCppDir()).absolute.path) ||
+        _overlappingPaths(source.path, target.path)) {
       throw const ModelException('Model cleanup paths no longer match.');
     }
     var removed = 0;
     if (!await source.exists()) return 0;
+    if (!await target.exists() ||
+        _overlappingPaths(await source.resolveSymbolicLinks(),
+            await target.resolveSymbolicLinks())) {
+      throw const ModelException('Model cleanup paths no longer match.');
+    }
     final directories = <Directory>[];
-    await for (final entity in source.list(recursive: true)) {
+    await for (final entity in source.list(recursive: true, followLinks: false)) {
       if (entity is Directory) {
         directories.add(entity);
         continue;
@@ -1342,7 +1371,17 @@ class ModelService {
       final counterpart = File(path.join(target.path, relative));
       if (!await counterpart.exists()) continue;
       final size = await entity.length();
-      if (await counterpart.length() != size) continue;
+      try {
+        if (path.equals(await entity.resolveSymbolicLinks(),
+                await counterpart.resolveSymbolicLinks()) ||
+            !await _sameFileContents(entity, counterpart)) {
+          continue;
+        }
+      } catch (e) {
+        Log.instance.w('storage', 'could not verify old model copy',
+            error: e, fields: {'path': entity.path});
+        continue;
+      }
       await entity.delete();
       removed += size;
     }

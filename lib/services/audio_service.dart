@@ -7,10 +7,10 @@ import '../native/crispasr_import.dart' as crispasr;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:record/record.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
 import 'package:http/http.dart' as http;
 
+import '../utils/app_storage.dart';
 import 'audio_prefetch_service.dart';
 import '../native/system_audio.dart';
 import 'glint_codec_service.dart';
@@ -46,7 +46,7 @@ class AudioService {
   Future<String?> startRecording({SettingsService? settingsService}) async {
     try {
       if (await _recorder.hasPermission()) {
-        final appDir = plat.isWeb ? null : await getApplicationDocumentsDirectory();
+        final appDir = plat.isWeb ? null : await AppStorage.root();
         final fileName =
             'recording_${DateTime.now().millisecondsSinceEpoch}.wav';
         final filePath = appDir == null ? fileName : path.join(appDir.path, fileName);
@@ -274,7 +274,7 @@ class AudioService {
             'Failed to download audio: ${response.statusCode}');
       }
 
-      final appDir = await getApplicationDocumentsDirectory();
+      final appDir = await AppStorage.root();
       final fileName =
           'downloaded_${DateTime.now().millisecondsSinceEpoch}.${_getFileExtension(url)}';
       final file = File(path.join(appDir.path, fileName));

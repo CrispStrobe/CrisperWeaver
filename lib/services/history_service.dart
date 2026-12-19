@@ -4,9 +4,9 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../utils/app_storage.dart';
 import '../native/crispembed_import.dart' show CrispEmbed;
 
 import '../engines/transcription_engine.dart';
@@ -295,15 +295,15 @@ class HistoryEntry {
 }
 
 /// Persists [HistoryEntry] records as individual JSON files in the app's
-/// documents directory so transcriptions survive across launches.
+/// data directory so transcriptions survive across launches.
 class HistoryService {
   static const _folder = 'history';
   final _uuid = const Uuid();
 
   Directory? _dir;
 
-  /// Default constructor — uses path_provider to land entries under
-  /// `<app-docs>/history/` like the production app.
+  /// Default constructor — uses AppStorage to land entries under
+  /// `<app-data>/history/` like the production app.
   HistoryService();
 
   /// Test-only injection: skip path_provider and write entries
@@ -314,7 +314,7 @@ class HistoryService {
 
   Future<Directory> _ensureDir() async {
     if (_dir != null) return _dir!;
-    final base = await getApplicationDocumentsDirectory();
+    final base = await AppStorage.root();
     final dir = Directory(p.join(base.path, _folder));
     if (!await dir.exists()) await dir.create(recursive: true);
     _dir = dir;

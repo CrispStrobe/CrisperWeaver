@@ -571,7 +571,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsModelsDirDefault.
   ///
   /// In en, this message translates to:
-  /// **'Default (in app sandbox)'**
+  /// **'Default (in app data directory)'**
   String get settingsModelsDirDefault;
 
   /// No description provided for @settingsModelsDirPickTitle.
@@ -583,7 +583,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsModelsDirCurrentDefault.
   ///
   /// In en, this message translates to:
-  /// **'Currently using the default app-sandbox path. Pick a custom directory to share GGUFs with other tools (e.g. an external drive).'**
+  /// **'Currently using the default application data directory. Pick a custom directory to share GGUFs with other tools (e.g. an external drive).'**
   String get settingsModelsDirCurrentDefault;
 
   /// No description provided for @settingsModelsDirCurrent.
@@ -1060,6 +1060,12 @@ abstract class AppLocalizations {
   /// **'Storage'**
   String get settingsStorage;
 
+  /// No description provided for @settingsAppDataDirectory.
+  ///
+  /// In en, this message translates to:
+  /// **'Application data directory'**
+  String get settingsAppDataDirectory;
+
   /// No description provided for @settingsClearCache.
   ///
   /// In en, this message translates to:
@@ -1189,7 +1195,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsMirrorLogsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Writes to logs/session.log in the app documents directory'**
+  /// **'Writes to logs/session.log in the application data directory'**
   String get settingsMirrorLogsSubtitle;
 
   /// No description provided for @settingsSkipChecksum.

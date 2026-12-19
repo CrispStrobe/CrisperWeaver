@@ -255,14 +255,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsModelsDir => 'Modellverzeichnis';
 
   @override
-  String get settingsModelsDirDefault => 'Standard (App-Sandbox)';
+  String get settingsModelsDirDefault =>
+      'Standard (Anwendungsdatenverzeichnis)';
 
   @override
   String get settingsModelsDirPickTitle => 'Modellverzeichnis wählen';
 
   @override
   String get settingsModelsDirCurrentDefault =>
-      'Aktuell wird der Standard-Sandbox-Pfad verwendet. Wähle ein eigenes Verzeichnis, um GGUFs mit anderen Tools zu teilen (z. B. von einer externen Festplatte).';
+      'Aktuell wird das Anwendungsdatenverzeichnis verwendet. Wähle ein eigenes Verzeichnis, um GGUFs mit anderen Tools zu teilen (z. B. von einer externen Festplatte).';
 
   @override
   String settingsModelsDirCurrent(String path) {
@@ -551,6 +552,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsStorage => 'Speicher';
 
   @override
+  String get settingsAppDataDirectory => 'Anwendungsdatenverzeichnis';
+
+  @override
   String get settingsClearCache => 'Cache leeren';
 
   @override
@@ -648,7 +652,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settingsMirrorLogsSubtitle =>
-      'Schreibt nach logs/session.log im App-Dokumentverzeichnis';
+      'Schreibt nach logs/session.log im Anwendungsdatenverzeichnis';
 
   @override
   String get settingsSkipChecksum => 'Prüfsummen-Validierung überspringen';

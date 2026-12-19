@@ -464,11 +464,12 @@ jobs:
   # it was first compiled by a release tag. The engine is not needed to
   # compile the runner: the crispasr package is pure Dart and resolves
   # libcrispasr at run time, and crispembed only warns without its DLL.
+  # Build and launch the actual portable package to exercise Windows
+  # storage and plugins independently of other runner availability (#55).
   build-windows:
     if: inputs.build_lite != true
     name: Build Windows desktop (runner, no engine)
     runs-on: windows-latest
-    needs: analyze-and-test
     steps:
       - name: Check out CrisperWeaver
         uses: actions/checkout@v5
@@ -515,10 +516,24 @@ jobs:
         shell: bash
         run: bash scripts/gen_build_info.sh
 
-      - name: Build Windows (debug)
+      - name: Windows storage unit tests
         working-directory: repos/CrisperWeaver
         shell: pwsh
-        run: flutter build windows --debug
+        run: flutter test test/app_storage_test.dart test/app_storage_services_test.dart test/model_move_integrity_test.dart --reporter expanded
+
+      - name: Build Windows (release, no engine)
+        working-directory: repos/CrisperWeaver
+        shell: pwsh
+        run: flutter build windows --release
+
+      - name: Package and launch the Windows portable zip
+        working-directory: repos/CrisperWeaver
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'crisper_weaver-windows-smoke.zip'
+          ./scripts/package_windows_portable.ps1 -RunnerDir build/windows/x64/runner/Release -ArchivePath $zip
+          ./scripts/smoke_windows_portable.ps1 -ArchivePath $zip
 
   build-macos-lite:
     name: Build signed macOS Lite (.pkg)

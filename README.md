@@ -275,7 +275,7 @@ New here? **[Getting started](docs/GETTING_STARTED.md)** walks from install to t
 4. **Stream from mic** (Whisper): toggle *Stream* in the recorder. Partial text arrives as you speak.
 5. **Synthesize speech** (TTS): tap the *Synthesize* icon in the app-bar (next to *Models*). Pick a downloaded TTS model + voice + codec, type text, hit *Synthesize* — output plays in-app and can be saved as WAV via the share sheet.
 6. **Export the result**: share-sheet button → pick TXT / SRT / VTT / JSON.
-7. **Browse past runs**: *History* in the drawer — everything is persisted as JSON under `<app-docs>/history/`.
+7. **Browse past runs**: *History* in the drawer — everything is persisted as JSON under `<app-data>/history/`.
 
 Useful Settings:
 - **Preferred engine** — CrispASR is the default.
@@ -285,10 +285,10 @@ Useful Settings:
   `/Volumes/backups/ai/crispasr`, to reuse already-downloaded models
   instead of re-fetching into the app sandbox. Cross-platform; the model
   picker reads flat GGUFs from that folder and "Use default" restores the
-  sandbox `<app-docs>/models/whisper_cpp` location. (On Android 11+ an
+  default `<app-data>/models/whisper_cpp` location. (On Android 11+ an
   external/shared-storage path needs the one-time "All files access" grant.)
 - **Skip checksum verification** — custom / mirrored GGUFs.
-- **Log level + file sink** — `<app-docs>/logs/session.log` for bug reports.
+- **Log level + file sink** — `<app-data>/logs/session.log` for bug reports.
 
 ---
 
@@ -355,7 +355,7 @@ the cold-start kernel-JIT cost from minutes to seconds).
 - **`release.yml`** — on a `vX.Y.Z` tag (or manual dispatch): builds and uploads
     - `crisper_weaver-macos.zip` — Metal-enabled `.app`, ad-hoc signed, all 24+ backend dylibs (kokoro / orpheus / mimo-asr included as of CrispASR `ba7d6ed`) bundled.
     - `crisper_weaver-linux-x64.tar.gz` — GTK-3 desktop bundle with all backend `.so`'s.
-    - `crisper_weaver-windows-x64.zip` — portable zip with `runner.exe` + `whisper.dll` + sibling backend DLLs.
+    - `crisper_weaver-windows-x64.zip` — portable zip with `crisper_weaver.exe` + `whisper.dll` + sibling backend DLLs.
     - `crisper_weaver-windows-x64.msix` — installable MSIX that registers "Open With → CrisperWeaver" for audio + subtitle types in Explorer. Unsigned for now (see Windows install below).
     - `crisper_weaver-android-arm64.apk` — real ASR. CrispASR cross-built via `build-android.sh --abi arm64-v8a`; `libwhisper.so` and sibling backend `.so`'s dropped into `jniLibs/arm64-v8a/`.
     - `crisper_weaver-ios-unsigned.ipa` — sideload-compatible (see below).
@@ -376,8 +376,30 @@ All three accept the `.ipa` directly: download `crisper_weaver-ios-unsigned.ipa`
 
 Two artefacts ship per release; pick one:
 
-- **`crisper_weaver-windows-x64.zip`** — portable. Unzip anywhere, run `crisper_weaver.exe`. No installer, no file associations, doesn't survive across machines cleanly. Good for quick trials and tech users.
+- **`crisper_weaver-windows-x64.zip`** — portable. Unzip anywhere, run `crisper_weaver.exe`. No installer or file associations. App-owned models, logs and history are kept beside the executable (see below).
 - **`crisper_weaver-windows-x64.msix`** — installable. Lands in `Apps & features`, uninstalls cleanly, and **registers "Open With → CrisperWeaver" in Explorer** for `.wav` / `.mp3` / `.m4a` / `.flac` / `.ogg` / `.aac` / `.opus` / `.wma` / `.srt` / `.vtt`. Recommended for everyday use.
+
+#### Where Windows stores application data
+
+The portable ZIP contains `crisper_weaver.portable` beside `crisper_weaver.exe`.
+Keep this marker with the executable: the app stores its files in the sibling
+`crisper-weaver-data` directory, independently of the working directory. Installed
+builds, or portable copies in a directory that is not writable, use the
+Windows application support directory instead. **Settings → Storage** shows
+the resolved data directory. The Flutter runtime's bundled `data` directory
+is separate and must not be used for your files. OS-managed preferences are
+still stored per user; a ZIP on a different computer does not automatically
+carry those preferences over.
+
+Upgrading from 1.1.0 or earlier? Old app files in Documents are left untouched:
+common folder names may contain unrelated files, so the app does not move or
+delete them automatically. Close the app and copy your own CrisperWeaver
+subfolders (e.g. `history`, `batch`, `logs`, `speakers`, or `models`) into the
+new data directory if you want to reuse them. Keep the originals until you
+have verified your data, especially recordings referenced by absolute paths.
+Alternatively choose the former `Documents/models/whisper_cpp` directory in
+**Settings → Models directory** to reuse existing downloaded models without
+copying them. A custom model directory still overrides the default location.
 
 The MSIX is **not signed by a Microsoft Store-trusted CA yet** (Microsoft Store registration is on the roadmap), so the first install needs a one-time trust step:
 
@@ -399,7 +421,7 @@ The short version:
 - Wire the shared `crispasr_detect_language_pcm` (v0.4.6) for auto-language on backends that lack native LID.
 - Wire `crispasr_align_words_abi` (v0.4.7) to give word-level timestamps to LLM-based backends (qwen3 / voxtral / granite) that don't emit them natively.
 - Expose more CrispASR power-user knobs in the UI: beam search / best-of-N, temperature, source/target languages for translation backends, audio Q&A mode, streaming UI (see PLAN.md §5.8). VAD and `initialPrompt` already shipped in v0.1.7.
-- Windows CI job (build script + DLL bundler shipped — `scripts/build_windows.ps1`; CI workflow still TODO).
+- Windows CI builds and launches the portable bundle and runs storage regression tests; release CI also launches the full portable ZIP.
 - Android CI: cross-build `libwhisper.so` + sibling backends, drop into `jniLibs/`, ship a real-ASR APK.
 - iOS `pod install` + device-build CI verification.
 - Finish i18n migration for widgets + older Settings strings.

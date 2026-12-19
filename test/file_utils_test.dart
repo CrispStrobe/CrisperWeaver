@@ -1,11 +1,50 @@
 // FileUtils — filename sanitization and generation.
 
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 import 'package:crisper_weaver/constants/app_constants.dart';
 import 'package:crisper_weaver/utils/file_utils.dart';
+import 'package:crisper_weaver/utils/app_storage.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('storage usage counts only the app cache, not unrelated temp files',
+      () async {
+    final sandbox = await Directory.systemTemp.createTemp('cw-file-utils-');
+    addTearDown(() async {
+      await sandbox.delete(recursive: true);
+    });
+    final data = await Directory(p.join(sandbox.path, 'data')).create();
+    final temp = await Directory(p.join(sandbox.path, 'temp')).create();
+    AppStorage.rootForTest = data;
+    addTearDown(() {
+      AppStorage.rootForTest = null;
+    });
+
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'getTemporaryDirectory') return temp.path;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    expect((await FileUtils.getAppCacheDirectory()).path, temp.path);
+    final cache = await FileUtils.getCacheDirectory();
+    await File(p.join(cache.path, 'ours')).writeAsString('abc');
+    await File(p.join(temp.path, 'another-app')).writeAsBytes(List.filled(100, 0));
+    final usage = await FileUtils.getStorageUsage();
+
+    expect(usage.cache, 3);
+    expect(usage.total, 3);
+  });
+
   group('sanitizeFilename', () {
     test('replaces angle brackets and colons', () {
       final result = FileUtils.sanitizeFilename('test<file>:name');

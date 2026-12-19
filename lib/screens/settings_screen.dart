@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +24,7 @@ import '../services/security_scoped_bookmarks.dart';
 import '../services/settings_service.dart';
 import '../services/speaker_id_service.dart';
 import '../models/speaker_vocab.dart';
+import '../utils/app_storage.dart';
 import '../utils/platform_utils.dart' as plat;
 import '../utils/responsive.dart';
 import '../widgets/cloud_llm_settings_form.dart';
@@ -494,6 +494,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       title: AppLocalizations.of(context).settingsStorage,
       icon: Icons.storage,
       children: [
+        if (plat.isWindows)
+          FutureBuilder<Directory>(
+            future: AppStorage.root(),
+            builder: (context, snapshot) {
+              if (!snapshot.hasData) return const SizedBox.shrink();
+              return ListTile(
+                title: Text(AppLocalizations.of(context).settingsAppDataDirectory),
+                subtitle: SelectableText(snapshot.data!.path),
+                leading: const Icon(Icons.folder_outlined),
+              );
+            },
+          ),
         ListTile(
           title: Text(AppLocalizations.of(context).settingsClearCache),
           subtitle:
@@ -897,7 +909,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   /// and their per-speaker vocab terms. Users can add/remove terms.
   Future<void> _showSpeakerVocabEditor() async {
     final speakerIdService = ref.read(speakerIdServiceProvider);
-    final docs = await getApplicationDocumentsDirectory();
+    final docs = await AppStorage.root();
     final speakersDir = '${docs.path}/speakers';
     // Ensure dir exists
     final dir = Directory(speakersDir);
@@ -1231,8 +1243,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   /// user point CrisperWeaver at a shared library on an external disk
   /// (e.g. `/Volumes/backups/ai/crispasr-models`) so existing GGUFs
   /// are reused without re-downloading into the sandbox. The empty
-  /// string ("Use default") restores the historical
-  /// `<app-docs>/models/whisper_cpp` location.
+  /// string ("Use default") restores the default
+  /// `<app-data>/models/whisper_cpp` location.
   Future<void> _showModelsDirDialog(SettingsService settings) async {
     final l = AppLocalizations.of(context);
     final action = await showDialog<String>(
@@ -1263,7 +1275,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       settings.customModelsDir = '';
       settings.modelsDirBookmark = null;
       settings.modelsDirAccessLost = false;
-      Log.instance.i('settings', 'customModelsDir cleared (back to sandbox)');
+      Log.instance.i('settings', 'customModelsDir cleared (back to default app data directory)');
       return;
     }
     if (action != 'pick') return;

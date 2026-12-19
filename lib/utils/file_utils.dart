@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../constants/app_constants.dart';
 import '../engines/transcription_engine.dart';
 import 'ai_text_disclosure.dart';
+import 'app_storage.dart';
 
 class FileUtils {
   /// EU AI Act Art. 50(2) — the notice text for [segments].
@@ -73,9 +74,9 @@ class FileUtils {
   static const String audioFolder = 'audio';
   static const String cacheFolder = 'cache';
 
-  /// Get the app's documents directory
+  /// Get the app-owned persistent data directory.
   static Future<Directory> getAppDocumentsDirectory() async {
-    return await getApplicationDocumentsDirectory();
+    return AppStorage.root();
   }
 
   /// Get the app's cache directory
@@ -466,7 +467,8 @@ class FileUtils {
         await getDirectorySize(path.join(documentsDir.path, modelsFolder));
     final audioSize =
         await getDirectorySize(path.join(documentsDir.path, audioFolder));
-    final cacheSize = await getDirectorySize(cacheDir.path);
+    final cacheSize =
+        await getDirectorySize(path.join(cacheDir.path, cacheFolder));
 
     return StorageUsage(
       transcriptions: transcriptionsSize,

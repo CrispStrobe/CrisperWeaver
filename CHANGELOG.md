@@ -3,6 +3,19 @@
 Notable user-facing changes per release. Full diff per version on
 the [GitHub releases page](https://github.com/CrispStrobe/CrisperWeaver/releases).
 
+## [Unreleased]
+
+### Fixed
+
+- Windows portable ZIPs keep application files in `crisper-weaver-data` next
+  to the executable instead of creating generic folders in Documents (#55).
+  Installed/read-only copies use the OS application support directory. The
+  actual location is shown in Settings; existing Documents files are not moved
+  or removed automatically.
+- Model library relocation verifies actual file contents (SHA-256) before
+  reusing copies or deleting originals; same-size but different files and
+  directory aliases no longer qualify for cleanup.
+
 ## [1.1.0] — 2026-12-15
 
 ### Added

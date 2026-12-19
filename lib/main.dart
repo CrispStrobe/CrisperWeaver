@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 
 import 'constants/build_flavor.dart';
 import 'utils/platform_utils.dart' as plat;
+import 'utils/app_storage.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart'; // §legacy: selectedAudioPathProvider
@@ -18,7 +19,6 @@ import 'package:flutter_riverpod/legacy.dart'; // §legacy: selectedAudioPathPro
 // updating every consumer — not worth it for a single String? slot.
 import 'package:go_router/go_router.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -130,6 +130,11 @@ void main(List<String> args) async {
 }
 
 Future<void> _bootstrap() async {
+  // Resolve the Windows layout before any service opens a data file. If
+  // both the portable directory and Application Support are inaccessible,
+  // use the startup recovery screen rather than partially starting the app.
+  if (plat.isWindows) await AppStorage.root();
+
   // Pin kokoro's F0Ntrain + decoder-body compute graphs to CPU on
   // Apple Silicon Metal. Set BEFORE any libcrispasr session opens —
   // the C side reads these via env_bool() inside
@@ -388,7 +393,7 @@ Future<void> _requestPermissions() async {
 Future<void> _initializeServices() async {
   if (plat.isWeb) return;
   try {
-    await getApplicationDocumentsDirectory();
+    await AppStorage.root();
   } catch (e) {
     debugPrint('Failed to initialize services: $e');
   }

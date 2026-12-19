@@ -7,8 +7,8 @@ import 'dart:typed_data';
 import '../native/crispasr_import.dart' as crispasr;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
+import '../utils/app_storage.dart';
 import '../main.dart' show modelServiceProvider;
 import 'log_service.dart';
 import 'model_service.dart';
@@ -439,7 +439,7 @@ class SpeakerIdService {
   }
 
   Future<Directory> _ensureDbDir() async {
-    final docs = await getApplicationDocumentsDirectory();
+    final docs = await AppStorage.root();
     final dir = Directory(p.join(docs.path, 'speakers'));
     if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
