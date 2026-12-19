@@ -5,6 +5,12 @@ the [GitHub releases page](https://github.com/CrispStrobe/CrisperWeaver/releases
 
 ## [Unreleased]
 
+### Added
+
+- Daily changed-only nightly prereleases for direct-download platforms, with
+  a manual dispatch option and no App Store/TestFlight publication. Each
+  release records the exact source commit and includes file checksums.
+
 ### Fixed
 
 - Windows portable ZIPs keep application files in `crisper-weaver-data` next

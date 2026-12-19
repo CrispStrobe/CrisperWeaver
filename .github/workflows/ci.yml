@@ -97,6 +97,11 @@ jobs:
         with:
           path: repos/CrisperWeaver
 
+      - name: Nightly publication regression tests
+        if: matrix.os == 'ubuntu-latest'
+        working-directory: repos/CrisperWeaver
+        run: python3 -m unittest discover -s scripts -p test_nightly_release.py -v
+
       - name: Check out sibling CrispASR (Dart FFI package)
         uses: actions/checkout@v5
         with:

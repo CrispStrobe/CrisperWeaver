@@ -18,6 +18,48 @@ on:
         # remote, which makes `git push origin main` fail with
         # "src refspec main matches more than one".
         required: true
+  # The changed-only Nightly workflow is the only reusable caller. It
+  # supplies the captured default-branch SHA, not a mutable nightly tag.
+  workflow_call:
+    inputs:
+      source_sha:
+        description: Immutable commit SHA selected by the nightly preflight
+        type: string
+        required: true
+      nightly:
+        description: Build artifacts only; never publish or use App Store credentials
+        type: boolean
+        required: true
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: true
+      ANDROID_KEY_ALIAS:
+        required: true
+      ANDROID_KEY_PASSWORD:
+        required: true
+      ANDROID_STORE_PASSWORD:
+        required: true
+      # The stable path references these repository secrets. Declare them
+      # optional for reusable-workflow validation; the nightly caller does
+      # not pass any of them and every Apple distribution step is guarded.
+      APPSTORE_API_KEY_P8:
+        required: false
+      APPSTORE_APP_ID:
+        required: false
+      IOS_DIST_P12:
+        required: false
+      IOS_DIST_P12_PASSWORD:
+        required: false
+      IOS_PROFILE_APP_BASE64:
+        required: false
+      IOS_PROFILE_EXT_BASE64:
+        required: false
+      MAC_DIST_P12:
+        required: false
+      MAC_DIST_P12_PASSWORD:
+        required: false
+      MAC_PROFILE_BASE64:
+        required: false
 
 # Single static concurrency group across every release run, including
 # different tags. Pushing v0.6.38 while v0.6.37 is still building
@@ -31,8 +73,9 @@ on:
 # in a one-off branch or push the older tag once the newer release
 # has finished.
 concurrency:
-  group: release
-  cancel-in-progress: true
+  # A nightly neither cancels nor blocks a tagged stable release.
+  group: ${{ inputs.nightly == true && 'release-nightly-build' || 'release' }}
+  cancel-in-progress: ${{ inputs.nightly != true }}
 
 env:
   FLUTTER_VERSION: "3.44.1"
@@ -64,30 +107,61 @@ env:
   GLINT_REF: b4b3f45fcb92955b80d3b0b184822538ca99775f
 
 jobs:
-  # Fail fast rather than publishing a release under a branch name. Belt
-  # and braces alongside the required input above: this also catches an
-  # explicit dispatch with a bad tag, or a future trigger change.
+  # Fail fast rather than publishing a release under a branch name.
+  # Resolve once so every platform builds the same immutable revision.
   validate-tag:
-    name: Validate release tag
+    name: Resolve release source
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       tag: ${{ steps.resolve.outputs.tag }}
+      sha: ${{ steps.resolve.outputs.sha }}
     steps:
+      - name: Check out repository for stable tag resolution
+        if: inputs.nightly != true
+        uses: actions/checkout@v5
       - id: resolve
         shell: bash
+        env:
+          NIGHTLY: ${{ inputs.nightly }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          TAG="${{ inputs.tag || github.ref_name }}"
-          echo "resolved tag: $TAG"
-          case "$TAG" in
-            v*) ;;
-            *)
-              echo "::error::Refusing to release '$TAG' — release tags must match v* ." \
-                   "A branch name here means the tag input was omitted and github.ref_name" \
-                   "leaked through, which is how the stray 'main' release was created."
+          set -euo pipefail
+          if [[ "$NIGHTLY" == "true" ]]; then
+            [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+              echo "::error::Nightly builds require a full immutable commit SHA."
               exit 1
-              ;;
-          esac
+            }
+            TAG="nightly-$SOURCE_SHA"
+            SHA="$SOURCE_SHA"
+          else
+            # A reusable invocation must opt in explicitly to the nightly
+            # build-only path; it cannot accidentally start a stable release.
+            if [[ -n "$SOURCE_SHA" || -n "$NIGHTLY" ]]; then
+              echo "::error::Reusable release calls must select nightly mode."
+              exit 1
+            fi
+            if [[ "$TAG" != v* ]] || ! git check-ref-format "refs/tags/$TAG"; then
+              echo "::error::Refusing to release: stable tags must match v*."
+              exit 1
+            fi
+            REFS=$(git ls-remote --exit-code origin "refs/tags/$TAG" "refs/tags/$TAG^{}")
+            # Annotated tags include a peeled ^{} entry; lightweight tags
+            # point directly at their commit.
+            SHA=$(awk -v ref="refs/tags/$TAG" '
+              $2 == ref {raw=$1}
+              $2 == ref "^{}" {peeled=$1}
+              END {print (peeled ? peeled : raw)}
+            ' <<< "$REFS")
+            [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || {
+              echo "::error::Could not resolve the existing stable tag."
+              exit 1
+            }
+          fi
+          echo "Building $TAG at $SHA"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
   build-macos:
     name: macOS (.app.zip)
@@ -104,7 +178,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           path: repos/CrisperWeaver
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ needs.validate-tag.outputs.sha }}
 
       - name: Check out sibling CrispASR
         uses: actions/checkout@v5
@@ -241,15 +315,28 @@ jobs:
           shasum -a 256 crisper_weaver-macos.zip | tee crisper_weaver-macos.zip.sha256
 
       - name: Upload to GitHub Release
+        if: inputs.nightly != true
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
+          tag_name: ${{ needs.validate-tag.outputs.tag }}
           files: |
             repos/CrisperWeaver/build/macos/Build/Products/Release/crisper_weaver-macos.zip
             repos/CrisperWeaver/build/macos/Build/Products/Release/crisper_weaver-macos.zip.sha256
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
+
+      - name: Upload nightly build artifacts
+        if: inputs.nightly == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-macos
+          path: |
+            repos/CrisperWeaver/build/macos/Build/Products/Release/crisper_weaver-macos.zip
+            repos/CrisperWeaver/build/macos/Build/Products/Release/crisper_weaver-macos.zip.sha256
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
 
   # Mac App Store / TestFlight build.
   #
@@ -273,6 +360,7 @@ jobs:
   # attached when signing or upload fails. The release just now reports the
   # failure instead of swallowing it.
   build-macos-appstore:
+    if: inputs.nightly != true
     name: macOS (App Store .pkg)
     needs: validate-tag
     # ITMS-90725: from April 2027 App Store Connect only accepts builds made
@@ -305,7 +393,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           path: repos/CrisperWeaver
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ needs.validate-tag.outputs.sha }}
 
       - name: Check out sibling CrispASR
         uses: actions/checkout@v5
@@ -441,7 +529,7 @@ jobs:
         if: always() && steps.signing.outputs.signing_ready == 'true'
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
+          tag_name: ${{ needs.validate-tag.outputs.tag }}
           files: repos/CrisperWeaver/crisper_weaver-macos-appstore.pkg
           draft: false
           prerelease: false
@@ -451,6 +539,7 @@ jobs:
     name: Linux (.tar.gz bundle)
     needs: validate-tag
     runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.nightly == true && 180 || 360 }}
     permissions:
       contents: write
     steps:
@@ -458,7 +547,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           path: repos/CrisperWeaver
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ needs.validate-tag.outputs.sha }}
 
       - name: Check out sibling CrispASR
         uses: actions/checkout@v5
@@ -618,9 +707,10 @@ jobs:
           sha256sum crisper_weaver-linux-x64.tar.gz | tee crisper_weaver-linux-x64.tar.gz.sha256
 
       - name: Upload to GitHub Release
+        if: inputs.nightly != true
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
+          tag_name: ${{ needs.validate-tag.outputs.tag }}
           files: |
             repos/CrisperWeaver/build/linux/x64/release/crisper_weaver-linux-x64.tar.gz
             repos/CrisperWeaver/build/linux/x64/release/crisper_weaver-linux-x64.tar.gz.sha256
@@ -628,10 +718,23 @@ jobs:
           prerelease: false
           fail_on_unmatched_files: true
 
+      - name: Upload nightly build artifacts
+        if: inputs.nightly == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-linux
+          path: |
+            repos/CrisperWeaver/build/linux/x64/release/crisper_weaver-linux-x64.tar.gz
+            repos/CrisperWeaver/build/linux/x64/release/crisper_weaver-linux-x64.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
   build-android:
     name: Android APK (real ASR, arm64)
     needs: validate-tag
     runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.nightly == true && 240 || 360 }}
     permissions:
       contents: write
     steps:
@@ -639,7 +742,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           path: repos/CrisperWeaver
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ needs.validate-tag.outputs.sha }}
 
       - name: Check out sibling CrispASR
         uses: actions/checkout@v5
@@ -1032,9 +1135,10 @@ jobs:
           rm -f android/app/release.jks android/key.properties
 
       - name: Upload APK
+        if: inputs.nightly != true
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
+          tag_name: ${{ needs.validate-tag.outputs.tag }}
           files: |
             repos/CrisperWeaver/crisper_weaver-android-arm64.apk
             repos/CrisperWeaver/crisper_weaver-android-arm64.apk.sha256
@@ -1042,6 +1146,19 @@ jobs:
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
+
+      - name: Upload nightly build artifacts
+        if: inputs.nightly == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-android
+          path: |
+            repos/CrisperWeaver/crisper_weaver-android-arm64.apk
+            repos/CrisperWeaver/crisper_weaver-android-arm64.apk.sha256
+            repos/CrisperWeaver/crisper_weaver-android-signing-cert.sha256.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
 
   # Unsigned iOS IPA — sideload-compatible (AltStore / SideStore / Feather).
   # End-users re-sign with their own free Apple ID (7-day renewal); developers
@@ -1067,6 +1184,7 @@ jobs:
     # builds, and macos-26 only has Xcode 26.x, so build on the xcode-27
     # image and fail before signing if the SDK is older.
     runs-on: xcode-27
+    timeout-minutes: ${{ inputs.nightly == true && 180 || 360 }}
     permissions:
       contents: write
     steps:
@@ -1086,7 +1204,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           path: repos/CrisperWeaver
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ needs.validate-tag.outputs.sha }}
 
       - name: Check out sibling CrispASR
         uses: actions/checkout@v5
@@ -1177,7 +1295,7 @@ jobs:
       # --- App Store signed path (when API key secret is set) ---
       - name: Install signing credentials
         id: signing
-        if: ${{ env.APPSTORE_API_KEY_P8 != '' }}
+        if: ${{ inputs.nightly != true && env.APPSTORE_API_KEY_P8 != '' }}
         continue-on-error: true
         env:
           APPSTORE_API_KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
@@ -1270,7 +1388,7 @@ jobs:
       # builds cleanly. Fail loud (no continue-on-error) — a broken archive
       # must turn the job red, not slip through green with 0 uploaded builds.
       - name: Archive (xcodebuild, unsigned)
-        if: ${{ steps.signing.outputs.signing_ready == 'true' && steps.signing.outputs.profiles_ready == 'true' }}
+        if: ${{ inputs.nightly != true && steps.signing.outputs.signing_ready == 'true' && steps.signing.outputs.profiles_ready == 'true' }}
         working-directory: repos/CrisperWeaver
         run: |
           set -o pipefail
@@ -1286,7 +1404,7 @@ jobs:
           ls -la build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app/ > /dev/null
 
       - name: Export signed IPA
-        if: ${{ steps.signing.outputs.signing_ready == 'true' && steps.signing.outputs.profiles_ready == 'true' }}
+        if: ${{ inputs.nightly != true && steps.signing.outputs.signing_ready == 'true' && steps.signing.outputs.profiles_ready == 'true' }}
         working-directory: repos/CrisperWeaver
         run: |
           # Manual signing from ExportOptions.plist + the installed profiles.
@@ -1312,7 +1430,7 @@ jobs:
       # step below re-validates server-side and is the real gate, so a validate
       # hiccup must not block the actual upload.
       - name: Validate signed IPA
-        if: ${{ steps.signing.outputs.signing_ready == 'true' && steps.signing.outputs.profiles_ready == 'true' && env.APPSTORE_APP_ID != '' }}
+        if: ${{ inputs.nightly != true && steps.signing.outputs.signing_ready == 'true' && steps.signing.outputs.profiles_ready == 'true' && env.APPSTORE_APP_ID != '' }}
         continue-on-error: true
         working-directory: repos/CrisperWeaver
         env:
@@ -1327,7 +1445,7 @@ jobs:
             --api-issuer 5f618ba3-98ef-42ad-835c-fbbef6c76cf5
 
       - name: Upload to App Store Connect
-        if: ${{ steps.signing.outputs.signing_ready == 'true' && steps.signing.outputs.profiles_ready == 'true' && env.APPSTORE_APP_ID != '' }}
+        if: ${{ inputs.nightly != true && steps.signing.outputs.signing_ready == 'true' && steps.signing.outputs.profiles_ready == 'true' && env.APPSTORE_APP_ID != '' }}
         working-directory: repos/CrisperWeaver
         env:
           APPSTORE_API_KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
@@ -1345,10 +1463,10 @@ jobs:
             --api-issuer 5f618ba3-98ef-42ad-835c-fbbef6c76cf5
 
       - name: Upload IPA
-        if: always()
+        if: always() && inputs.nightly != true
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
+          tag_name: ${{ needs.validate-tag.outputs.tag }}
           files: |
             repos/CrisperWeaver/crisper_weaver-ios-appstore.ipa
             repos/CrisperWeaver/crisper_weaver-ios-appstore.ipa.sha256
@@ -1357,6 +1475,18 @@ jobs:
           draft: false
           prerelease: false
           fail_on_unmatched_files: false
+
+      - name: Upload nightly build artifacts
+        if: inputs.nightly == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-ios
+          path: |
+            repos/CrisperWeaver/crisper_weaver-ios-unsigned.ipa
+            repos/CrisperWeaver/crisper_weaver-ios-unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
 
   # Windows Flutter desktop build. Uses MSVC 2022 from the runner image,
   # builds CrispASR as shared DLLs (whisper.dll + sibling backend DLLs),
@@ -1369,15 +1499,16 @@ jobs:
     name: Windows (.zip)
     needs: validate-tag
     runs-on: windows-latest
+    timeout-minutes: ${{ inputs.nightly == true && 180 || 360 }}
     permissions:
       contents: write
-    continue-on-error: true
+    continue-on-error: ${{ inputs.nightly != true }}
     steps:
       - name: Check out CrisperWeaver
         uses: actions/checkout@v5
         with:
           path: repos/CrisperWeaver
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ needs.validate-tag.outputs.sha }}
 
       - name: Check out sibling CrispASR
         uses: actions/checkout@v5
@@ -1596,9 +1727,10 @@ jobs:
         run: ./scripts/smoke_windows_portable.ps1 -ArchivePath build/windows/x64/runner/crisper_weaver-windows-x64.zip
 
       - name: Upload Windows zip + MSIX
+        if: inputs.nightly != true
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
+          tag_name: ${{ needs.validate-tag.outputs.tag }}
           files: |
             repos/CrisperWeaver/build/windows/x64/runner/crisper_weaver-windows-x64.zip
             repos/CrisperWeaver/build/windows/x64/runner/crisper_weaver-windows-x64.zip.sha256
@@ -1608,7 +1740,22 @@ jobs:
           prerelease: false
           fail_on_unmatched_files: false
 
+      - name: Upload nightly build artifacts
+        if: inputs.nightly == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-windows
+          path: |
+            repos/CrisperWeaver/build/windows/x64/runner/crisper_weaver-windows-x64.zip
+            repos/CrisperWeaver/build/windows/x64/runner/crisper_weaver-windows-x64.zip.sha256
+            repos/CrisperWeaver/crisper_weaver-windows-x64.msix
+            repos/CrisperWeaver/crisper_weaver-windows-x64.msix.sha256
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
   distribute-testflight:
+    if: inputs.nightly != true
     name: Distribute iOS and macOS to TestFlight groups
     needs: [validate-tag, build-macos-appstore, build-ios]
     runs-on: ubuntu-latest
@@ -1616,7 +1763,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ needs.validate-tag.outputs.tag }}
+          ref: ${{ needs.validate-tag.outputs.sha }}
       - name: Install App Store Connect client
         run: |
           python3 -m venv "$RUNNER_TEMP/asc-python"
