@@ -362,6 +362,29 @@ the cold-start kernel-JIT cost from minutes to seconds).
 
 Both workflows honour `CRISPASR_REPO` / `CRISPASR_REF` env vars at the top of each file, in case you maintain a fork of CrispASR.
 
+### Nightly releases
+
+**[Download the nightly prerelease](https://github.com/CrispStrobe/CrisperWeaver/releases/tag/nightly)**
+for the most recent published development build. GitHub Actions checks `main`
+daily at **02:20 UTC** (03:20 CET / 04:20 CEST), or on manual dispatch of the
+**Nightly** workflow on `main`. Changes to the nightly workflow itself also
+trigger a check so the initial setup can publish immediately. Ordinary commits
+wait for the scheduled check. The check resolves the actual `nightly` Git tag
+and skips platform builds if that exact commit has already been published.
+A failed publication remains eligible for retry; dependency pins are taken from
+the same source commit as a stable release.
+
+The nightly workflow reuses the release builders for macOS, Linux, Windows
+(portable ZIP with startup smoke test and MSIX when available), Android
+(release-key signed APK) and iOS (unsigned sideloadable IPA). It never uploads
+nightlies to App Store Connect or TestFlight and does not change the latest
+stable release. Web builds remain available through the existing continuous web
+deployment. Each successful nightly replaces the previous rolling prerelease;
+SHA-256 checksums accompany the downloads, and the notes identify its precise
+source commit and any missing platforms. A partially successful run publishes
+only verified files from that run, not stale packages from earlier commits.
+Use tagged stable releases for production.
+
 ### Sideloading iOS
 
 We don't pay for the Apple Developer Program yet, so the iOS IPA in releases is **unsigned**. To install it on your own device, use a sideload service:

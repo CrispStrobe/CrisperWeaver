@@ -1,0 +1,89 @@
+name: Nightly
+
+# Like CrispCloud, publish one rolling prerelease from main. Stagger the
+# schedule slightly to avoid competing with its 02:00 UTC workflow.
+on:
+  schedule:
+    - cron: '20 2 * * *'
+  workflow_dispatch:
+  # Bootstrap and validate changes to this workflow immediately. Routine
+  # commits to application code still wait for the next scheduled check.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/nightly.yml'
+
+# Never let two nightly runs replace the same rolling release at once. Stable
+# tag releases have their own concurrency group in release.yml.
+concurrency:
+  group: crisper-weaver-nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check-changes:
+    name: Check for unpublished commits
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      has_changes: ${{ steps.check.outputs.has_changes }}
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Test nightly release decisions
+        run: python3 -m unittest discover -s scripts -p test_nightly_release.py -v
+      - id: check
+        name: Compare exact commit to last published nightly tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/nightly_release.py check --sha "$GITHUB_SHA" --output "$GITHUB_OUTPUT"
+
+  build:
+    name: Build nightly distribution packages
+    needs: check-changes
+    if: needs.check-changes.outputs.has_changes == 'true'
+    uses: ./.github/workflows/release.yml
+    permissions:
+      contents: write
+    with:
+      nightly: true
+      source_sha: ${{ needs.check-changes.outputs.sha }}
+    # Only sideloadable/direct-download artifacts are built. No Apple signing,
+    # App Store Connect or TestFlight secrets are passed to the nightly jobs.
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+
+  publish-nightly:
+    name: Publish rolling nightly prerelease
+    needs: [check-changes, build]
+    # A missing runner or failed platform must not cause another platform's
+    # good artifact to be lost. Only this run's validated files are published;
+    # notes list omissions. If nothing can be published, retry on next run.
+    if: ${{ !cancelled() && needs.check-changes.outputs.has_changes == 'true' && (needs.build.result == 'success' || needs.build.result == 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.check-changes.outputs.sha }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: nightly-*
+          path: artifacts
+      - name: Verify and publish current-run packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NIGHTLY_SHA: ${{ needs.check-changes.outputs.sha }}
+        run: python3 scripts/nightly_release.py publish --sha "$NIGHTLY_SHA" --artifacts artifacts
