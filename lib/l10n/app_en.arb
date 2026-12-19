@@ -92,9 +92,9 @@
   "settingsHfToken": "HuggingFace API token",
   "settingsHfTokenNotSet": "Not set (required for gated models)",
   "settingsModelsDir": "Models directory",
-  "settingsModelsDirDefault": "Default (in app sandbox)",
+  "settingsModelsDirDefault": "Default (in app data directory)",
   "settingsModelsDirPickTitle": "Pick models directory",
-  "settingsModelsDirCurrentDefault": "Currently using the default app-sandbox path. Pick a custom directory to share GGUFs with other tools (e.g. an external drive).",
+  "settingsModelsDirCurrentDefault": "Currently using the default application data directory. Pick a custom directory to share GGUFs with other tools (e.g. an external drive).",
   "settingsModelsDirCurrent": "Current: {path}",
   "@settingsModelsDirCurrent": {
     "placeholders": {
@@ -295,6 +295,7 @@
   "settingsEnableDiarizationByDefault": "Enable by default",
   "settingsEnableDiarizationByDefaultSubtitle": "Automatically enable diarization for new transcriptions",
   "settingsStorage": "Storage",
+  "settingsAppDataDirectory": "Application data directory",
   "settingsClearCache": "Clear cache",
   "settingsClearCacheSubtitle": "Clear temporary files and cache",
   "settingsManageModels": "Manage models",
@@ -364,7 +365,7 @@
     }
   },
   "settingsMirrorLogs": "Mirror logs to file",
-  "settingsMirrorLogsSubtitle": "Writes to logs/session.log in the app documents directory",
+  "settingsMirrorLogsSubtitle": "Writes to logs/session.log in the application data directory",
   "settingsSkipChecksum": "Skip checksum verification",
   "settingsSkipChecksumSubtitle": "Accept downloaded models even if SHA-1 does not match",
   "settingsSkipMemoryPreflight": "Skip memory pre-flight",

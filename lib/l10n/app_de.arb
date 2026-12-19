@@ -92,9 +92,9 @@
   "settingsHfToken": "HuggingFace-API-Token",
   "settingsHfTokenNotSet": "Nicht gesetzt (erforderlich für gated-Modelle)",
   "settingsModelsDir": "Modellverzeichnis",
-  "settingsModelsDirDefault": "Standard (App-Sandbox)",
+  "settingsModelsDirDefault": "Standard (Anwendungsdatenverzeichnis)",
   "settingsModelsDirPickTitle": "Modellverzeichnis wählen",
-  "settingsModelsDirCurrentDefault": "Aktuell wird der Standard-Sandbox-Pfad verwendet. Wähle ein eigenes Verzeichnis, um GGUFs mit anderen Tools zu teilen (z. B. von einer externen Festplatte).",
+  "settingsModelsDirCurrentDefault": "Aktuell wird das Anwendungsdatenverzeichnis verwendet. Wähle ein eigenes Verzeichnis, um GGUFs mit anderen Tools zu teilen (z. B. von einer externen Festplatte).",
   "settingsModelsDirCurrent": "Aktuell: {path}",
   "@settingsModelsDirCurrent": {
     "placeholders": {
@@ -293,6 +293,7 @@
   "settingsEnableDiarizationByDefault": "Standardmäßig aktivieren",
   "settingsEnableDiarizationByDefaultSubtitle": "Unterscheidung für neue Transkriptionen automatisch aktivieren",
   "settingsStorage": "Speicher",
+  "settingsAppDataDirectory": "Anwendungsdatenverzeichnis",
   "settingsClearCache": "Cache leeren",
   "settingsClearCacheSubtitle": "Temporäre Dateien und Cache entfernen",
   "settingsManageModels": "Modelle verwalten",
@@ -362,7 +363,7 @@
     }
   },
   "settingsMirrorLogs": "Protokoll in Datei schreiben",
-  "settingsMirrorLogsSubtitle": "Schreibt nach logs/session.log im App-Dokumentverzeichnis",
+  "settingsMirrorLogsSubtitle": "Schreibt nach logs/session.log im Anwendungsdatenverzeichnis",
   "settingsSkipChecksum": "Prüfsummen-Validierung überspringen",
   "settingsSkipChecksumSubtitle": "Heruntergeladene Modelle auch bei SHA-1-Abweichung akzeptieren",
   "settingsSkipMemoryPreflight": "Speicher-Vorprüfung überspringen",

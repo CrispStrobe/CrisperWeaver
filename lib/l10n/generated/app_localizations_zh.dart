@@ -250,14 +250,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsModelsDir => '模型目录';
 
   @override
-  String get settingsModelsDirDefault => '默认（应用沙箱内）';
+  String get settingsModelsDirDefault => '默认（应用数据目录）';
 
   @override
   String get settingsModelsDirPickTitle => '选择模型目录';
 
   @override
   String get settingsModelsDirCurrentDefault =>
-      '当前使用默认应用沙箱路径。选择自定义目录可与其他工具共享 GGUF 文件（例如外置硬盘）。';
+      '当前使用默认应用数据目录。选择自定义目录可与其他工具共享 GGUF 文件（例如外置硬盘）。';
 
   @override
   String settingsModelsDirCurrent(String path) {
@@ -535,6 +535,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsStorage => '存储';
 
   @override
+  String get settingsAppDataDirectory => '应用数据目录';
+
+  @override
   String get settingsClearCache => '清除缓存';
 
   @override
@@ -625,7 +628,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsMirrorLogs => '镜像日志到文件';
 
   @override
-  String get settingsMirrorLogsSubtitle => '写入应用文档目录下的 logs/session.log';
+  String get settingsMirrorLogsSubtitle => '写入应用数据目录下的 logs/session.log';
 
   @override
   String get settingsSkipChecksum => '跳过校验和验证';

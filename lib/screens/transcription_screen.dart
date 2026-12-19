@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:desktop_drop/desktop_drop.dart';
 
+import '../utils/app_storage.dart';
 import '../utils/platform_utils.dart' as plat;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -41,7 +42,6 @@ import '../services/settings_service.dart';
 import '../services/transcription_worker_pool.dart';
 import '../utils/file_utils.dart';
 import '../utils/responsive.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../models/speaker_vocab.dart';
 import '../services/ab_test_service.dart';
@@ -2677,7 +2677,7 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen> {
               .cast<String>()
               .toSet();
           if (speakerNames.isNotEmpty) {
-            final docs = await getApplicationDocumentsDirectory();
+            final docs = await AppStorage.root();
             final speakersDir = '${docs.path}/speakers';
             final allVocabs = await SpeakerVocab.listAll(speakersDir);
             final merged =
@@ -3386,7 +3386,7 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen> {
               .cast<String>()
               .toSet();
           if (speakerNames.isNotEmpty) {
-            final docs = await getApplicationDocumentsDirectory();
+            final docs = await AppStorage.root();
             final speakersDir = '${docs.path}/speakers';
             final allVocabs = await SpeakerVocab.listAll(speakersDir);
             final merged =

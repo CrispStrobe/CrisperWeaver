@@ -1581,13 +1581,19 @@ jobs:
           Copy-Item $msix.FullName $dst
           (Get-FileHash $dst -Algorithm SHA256).Hash | Tee-Object -FilePath "${dst}.sha256"
 
-      - name: Zip release dir
-        working-directory: repos/CrisperWeaver/build/windows/x64/runner
+      - name: Zip portable release (separate from MSIX)
+        working-directory: repos/CrisperWeaver
         shell: pwsh
         run: |
-          Rename-Item Release crisper_weaver
-          Compress-Archive -Path crisper_weaver -DestinationPath crisper_weaver-windows-x64.zip -CompressionLevel Optimal
-          (Get-FileHash crisper_weaver-windows-x64.zip -Algorithm SHA256).Hash | Tee-Object -FilePath crisper_weaver-windows-x64.zip.sha256
+          $zip = 'build/windows/x64/runner/crisper_weaver-windows-x64.zip'
+          ./scripts/package_windows_portable.ps1 -RunnerDir build/windows/x64/runner/Release -ArchivePath $zip
+          (Get-FileHash $zip -Algorithm SHA256).Hash | Tee-Object -FilePath "${zip}.sha256"
+
+      - name: Smoke test extracted portable release
+        working-directory: repos/CrisperWeaver
+        shell: pwsh
+        timeout-minutes: 10
+        run: ./scripts/smoke_windows_portable.ps1 -ArchivePath build/windows/x64/runner/crisper_weaver-windows-x64.zip
 
       - name: Upload Windows zip + MSIX
         uses: softprops/action-gh-release@v3

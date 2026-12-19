@@ -4,7 +4,7 @@
 // segments hit disk in O(1) per segment regardless of how long the
 // transcript grows (§5.23 Q1 + Q3).
 //
-// Layout (under `<app-docs>/batch/<queue-id>/`):
+// Layout (under `<app-data>/batch/<queue-id>/`):
 //   job-<id>.json           - the BatchJob record
 //   job-<id>.ckpt.jsonl     - one TranscriptionSegment per line,
 //                             append-only; deleted on job completion.
@@ -41,8 +41,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
+import '../utils/app_storage.dart';
 import '../engines/transcription_engine.dart';
 import 'batch_queue_service.dart';
 import 'ios_helpers.dart';
@@ -69,7 +69,7 @@ class BatchPersistenceService {
   final Map<String, Future<void>> _jobLock = {};
 
   /// Default constructor — files land under
-  /// `<app-docs>/batch/<queue-id>/`.
+  /// `<app-data>/batch/<queue-id>/`.
   BatchPersistenceService({String queueId = defaultQueueId})
       : _queueId = queueId;
 
@@ -88,7 +88,7 @@ class BatchPersistenceService {
       }
       return _dir!;
     }
-    final base = await getApplicationDocumentsDirectory();
+    final base = await AppStorage.root();
     final dir = Directory(p.join(base.path, _folder, _queueId));
     if (!await dir.exists()) {
       await dir.create(recursive: true);

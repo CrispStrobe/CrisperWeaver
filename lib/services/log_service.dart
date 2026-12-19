@@ -5,8 +5,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
+import '../utils/app_storage.dart';
 import '../utils/platform_utils.dart' as plat;
 
 // Windows GUI builds detach from the console, so stderr's underlying
@@ -104,7 +104,7 @@ class LogEntry {
 /// The logger is intentionally a singleton — all services, engines, and
 /// screens write through `Log.i('tag', 'message')`. It keeps the last N
 /// entries in memory for the in-app Logs screen, and (when enabled) mirrors
-/// every entry to `logs/session.log` inside the app documents directory.
+/// every entry to `logs/session.log` inside the app data directory.
 class Log {
   Log._() {
     _armStdioDoneGuards();
@@ -226,7 +226,7 @@ class Log {
     if (enable == _fileSink) return;
     if (enable) {
       try {
-        final dir = await getApplicationDocumentsDirectory();
+        final dir = await AppStorage.root();
         final logsDir = Directory(p.join(dir.path, 'logs'));
         if (!await logsDir.exists()) {
           await logsDir.create(recursive: true);
@@ -442,8 +442,8 @@ class Log {
       };
     }
     try {
-      final docs = await getApplicationDocumentsDirectory();
-      info['docs_dir'] = docs.path;
+      final data = await AppStorage.root();
+      info['app_data_dir'] = data.path;
     } catch (_) {}
     if (_sinkFile != null) info['log_file'] = _sinkFile!.path;
     _emit(LogEntry(
@@ -463,7 +463,7 @@ class Log {
 
   /// Dumps the current buffer to a timestamped file and returns its path.
   Future<String> exportToFile() async {
-    final dir = await getApplicationDocumentsDirectory();
+    final dir = await AppStorage.root();
     final logsDir = Directory(p.join(dir.path, 'logs'));
     if (!await logsDir.exists()) {
       await logsDir.create(recursive: true);

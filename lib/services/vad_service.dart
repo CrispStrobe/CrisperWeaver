@@ -6,8 +6,8 @@ import '../native/vad_native_import.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
+import '../utils/app_storage.dart';
 import '../main.dart' show modelServiceProvider;
 import 'log_service.dart';
 import 'model_service.dart';
@@ -50,7 +50,7 @@ class VadService {
   Future<String?> _ensureSilero() async {
     if (_sileroPath != null) return _sileroPath;
     try {
-      final docs = await getApplicationDocumentsDirectory();
+      final docs = await AppStorage.root();
       final dir = Directory(p.join(docs.path, 'vad'));
       if (!await dir.exists()) await dir.create(recursive: true);
       final dest = File(p.join(dir.path, 'silero-v6.2.0-ggml.bin'));

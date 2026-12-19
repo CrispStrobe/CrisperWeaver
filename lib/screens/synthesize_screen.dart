@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models/pronunciation_lexicon.dart';
 import '../native/crispasr_import.dart' as crispasr;
+import '../utils/app_storage.dart';
 import '../utils/platform_utils.dart' as plat;
 import '../services/voice_baking_service.dart';
 
@@ -507,7 +508,7 @@ class _SynthesizeScreenState extends ConsumerState<SynthesizeScreen> {
   /// §5.25.9 — Load pronunciation lexicon from disk and inject into TTS.
   Future<void> _loadLexicon() async {
     try {
-      final docs = await getApplicationDocumentsDirectory();
+      final docs = await AppStorage.root();
       final loaded = await PronunciationLexicon.load(docs.path);
       if (!mounted) return;
       ref.read(synthesizeScreenProvider.notifier).setLexicon(loaded);
@@ -575,7 +576,7 @@ class _SynthesizeScreenState extends ConsumerState<SynthesizeScreen> {
       isIpa: isIpa,
     );
     final updated = (ref.read(synthesizeScreenProvider).lexicon ?? const PronunciationLexicon()).put(entry);
-    final docs = await getApplicationDocumentsDirectory();
+    final docs = await AppStorage.root();
     await updated.save(docs.path);
     if (!mounted) return;
     ref.read(synthesizeScreenProvider.notifier).setLexicon(updated);
@@ -587,7 +588,7 @@ class _SynthesizeScreenState extends ConsumerState<SynthesizeScreen> {
     final lexicon = ref.read(synthesizeScreenProvider).lexicon;
     if (lexicon == null) return;
     final updated = lexicon.remove(word);
-    final docs = await getApplicationDocumentsDirectory();
+    final docs = await AppStorage.root();
     await updated.save(docs.path);
     if (!mounted) return;
     ref.read(synthesizeScreenProvider.notifier).setLexicon(updated);

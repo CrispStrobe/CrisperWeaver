@@ -254,14 +254,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsModelsDir => 'Models directory';
 
   @override
-  String get settingsModelsDirDefault => 'Default (in app sandbox)';
+  String get settingsModelsDirDefault => 'Default (in app data directory)';
 
   @override
   String get settingsModelsDirPickTitle => 'Pick models directory';
 
   @override
   String get settingsModelsDirCurrentDefault =>
-      'Currently using the default app-sandbox path. Pick a custom directory to share GGUFs with other tools (e.g. an external drive).';
+      'Currently using the default application data directory. Pick a custom directory to share GGUFs with other tools (e.g. an external drive).';
 
   @override
   String settingsModelsDirCurrent(String path) {
@@ -547,6 +547,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsStorage => 'Storage';
 
   @override
+  String get settingsAppDataDirectory => 'Application data directory';
+
+  @override
   String get settingsClearCache => 'Clear cache';
 
   @override
@@ -643,7 +646,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsMirrorLogsSubtitle =>
-      'Writes to logs/session.log in the app documents directory';
+      'Writes to logs/session.log in the application data directory';
 
   @override
   String get settingsSkipChecksum => 'Skip checksum verification';

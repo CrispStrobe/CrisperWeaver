@@ -25,8 +25,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
+import '../utils/app_storage.dart';
 import '../native/env_helpers_import.dart';
 import 'log_service.dart';
 
@@ -66,7 +66,7 @@ class EspeakDataService {
         return null;
       }
 
-      final docs = await getApplicationDocumentsDirectory();
+      final docs = await AppStorage.root();
       final destDir = Directory(p.join(docs.path, _destSubdir));
       if (!await destDir.exists()) {
         await destDir.create(recursive: true);

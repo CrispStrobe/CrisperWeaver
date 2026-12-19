@@ -27,8 +27,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
+import '../utils/app_storage.dart';
 /// What the process was doing when it stopped existing.
 class NativeOperationRecord {
   const NativeOperationRecord({
@@ -147,7 +147,7 @@ class CrashBreadcrumb {
   static Future<void> initialize() async {
     if (kIsWeb) return;
     try {
-      final docs = await getApplicationDocumentsDirectory();
+      final docs = await AppStorage.root();
       final dir = Directory(p.join(docs.path, 'diagnostics'));
       if (!dir.existsSync()) dir.createSync(recursive: true);
       _dir = dir;
