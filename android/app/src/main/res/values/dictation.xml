@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ime_name">CrisperWeaver Dictation</string>
+    <string name="ime_record">Record</string>
+    <string name="ime_stop">Stop</string>
+    <string name="ime_settings">Settings</string>
+    <string name="ime_keyboard">Keyboard</string>
+    <string name="ime_ready">Offline dictation · Tap Record to start</string>
+    <string name="ime_listening">Listening… Tap Stop to insert text. Limit 30 seconds.</string>
+    <string name="ime_working">Transcribing on device…</string>
+    <string name="ime_discarded">Cancelled. Finishing local processing…</string>
+    <string name="ime_unavailable">Choose a regular text field to dictate.</string>
+    <string name="ime_permission">Allow microphone access for CrisperWeaver in Settings.</string>
+    <string name="ime_mic_failed">Microphone unavailable. Check access and try again.</string>
+    <string name="ime_model">Select a downloaded single-file speech model in CrisperWeaver settings.</string>
+    <string name="ime_memory">Choose a smaller model in CrisperWeaver.</string>
+    <string name="ime_silence">No speech detected. Try again.</string>
+    <string name="ime_timeout">Dictation timed out. Try a shorter recording.</string>
+    <string name="ime_failed">Dictation failed. Check your model in CrisperWeaver.</string>
+    <string name="ime_inserted">Text inserted</string>
+    <string name="ime_rejected">Could not insert text in this field.</string>
+</resources>

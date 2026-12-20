@@ -51,6 +51,7 @@ import 'services/audio_service.dart';
 import 'services/batch_queue_service.dart';
 import 'services/desktop_open_with_bridge.dart';
 import 'services/diagnostics_service.dart';
+import 'services/dictation_service.dart';
 import 'native/env_helpers_import.dart';
 import 'services/espeak_data_service.dart';
 import 'services/history_service.dart';
@@ -78,6 +79,16 @@ import 'engines/transcription_engine.dart'; // Use engine TranscriptionSegment
 /// postFrameCallback drains this into ShareIntakeService.acceptPaths
 /// once the provider graph is up.
 List<String> _bootArgs = const [];
+
+/// One headless Android keyboard request. Skip the app's permission dialogs,
+/// audio session, network services, history and persistent logging.
+@pragma('vm:entry-point')
+Future<void> dictationMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  const channel = MethodChannel('crisperweaver/dictation');
+  channel.setMethodCallHandler(DictationService().handle);
+  await channel.invokeMethod<void>('ready');
+}
 
 void main(List<String> args) async {
   _bootArgs = List<String>.unmodifiable(args);

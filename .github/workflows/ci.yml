@@ -259,6 +259,23 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # Exercise the IME manifest, resources and platform code on PRs.
+      # The release workflow stages the native ASR binaries for device use.
+      - name: Set up Java for Android
+        if: matrix.os == 'ubuntu-latest' && github.event_name == 'pull_request'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Compile the Android app and test dictation
+        if: matrix.os == 'ubuntu-latest' && github.event_name == 'pull_request'
+        working-directory: repos/CrisperWeaver
+        run: |
+          flutter build apk --debug --target-platform=android-arm64
+          cd android
+          ./gradlew :app:testDebugUnitTest -Ptarget-platform=android-arm64
+
   build-macos:
     if: inputs.build_lite != true
     name: Build macOS (.app)

@@ -43,10 +43,16 @@ class ModelService {
   /// touching the network. Production callers omit it and get the
   /// default client.
   ModelService(this._settingsService,
-      {Dio? dio, this.detectBackend = crispasr_detect.detectBackendFromGguf})
-      : _dio = dio ?? Dio() {
+      {Dio? dio,
+      bool replayUserRepos = true,
+      this.detectBackend = crispasr_detect.detectBackendFromGguf})
+      : _replayUserRepos = replayUserRepos,
+        _dio = dio ?? Dio() {
     _configureDio();
   }
+
+  /// Turn off network discovery during local model lookup in the Android IME.
+  final bool _replayUserRepos;
 
   /// Reads a GGUF's CrispASR backend from its metadata. Replaced in tests,
   /// which have no native library.
@@ -142,7 +148,7 @@ class ModelService {
     // Re-register any HF repos the user added by hand in a prior run.
     // Best-effort and memoised — a network failure here never blocks
     // the rest of initialize().
-    await _replayUserHfReposOnce();
+    if (_replayUserRepos) await _replayUserHfReposOnce();
   }
 
   /// Guards [_migrateLegacyModelFilesOnce] — `initialize()` runs on

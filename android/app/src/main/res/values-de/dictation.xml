@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ime_name">CrisperWeaver Diktat</string>
+    <string name="ime_record">Aufnehmen</string>
+    <string name="ime_stop">Stopp</string>
+    <string name="ime_settings">Einstellungen</string>
+    <string name="ime_keyboard">Tastatur</string>
+    <string name="ime_ready">Offline-Diktat · Zum Starten auf Aufnehmen tippen</string>
+    <string name="ime_listening">Aufnahme läuft… Stopp fügt den Text ein. Maximal 30 Sekunden.</string>
+    <string name="ime_working">Lokale Transkription läuft…</string>
+    <string name="ime_discarded">Verworfen. Lokale Verarbeitung wird beendet…</string>
+    <string name="ime_unavailable">Zum Diktieren ein normales Textfeld wählen.</string>
+    <string name="ime_permission">In den Einstellungen den Mikrofonzugriff für CrisperWeaver erlauben.</string>
+    <string name="ime_mic_failed">Mikrofon nicht verfügbar. Zugriff prüfen und erneut versuchen.</string>
+    <string name="ime_model">In CrisperWeaver ein heruntergeladenes Spracherkennungsmodell aus einer Datei als Standard wählen.</string>
+    <string name="ime_memory">In CrisperWeaver ein kleineres Modell wählen.</string>
+    <string name="ime_silence">Keine Sprache erkannt. Erneut versuchen.</string>
+    <string name="ime_timeout">Zeitüberschreitung. Eine kürzere Aufnahme versuchen.</string>
+    <string name="ime_failed">Diktat fehlgeschlagen. Modell in CrisperWeaver prüfen.</string>
+    <string name="ime_inserted">Text eingefügt</string>
+    <string name="ime_rejected">Text konnte nicht eingefügt werden.</string>
+</resources>

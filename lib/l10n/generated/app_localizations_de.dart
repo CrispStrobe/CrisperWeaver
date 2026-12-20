@@ -512,6 +512,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsDefaultLanguage => 'Standard-Sprache';
 
   @override
+  String get settingsDictationKeyboard => 'Diktiertastatur';
+
+  @override
+  String get settingsDictationKeyboardHint =>
+      'Aktiviere CrisperWeaver in den Android-Tastatureinstellungen. Zum Offline-Diktieren nutzt du die Standardsprache und das heruntergeladene Standardmodell (eine Datei).';
+
+  @override
+  String get settingsKeyboardUnavailable =>
+      'Öffne die Android-Einstellungen und suche nach „Tastatur“, um CrisperWeaver zu aktivieren.';
+
+  @override
   String get settingsAutoDetectLanguage => 'Sprache automatisch erkennen';
 
   @override

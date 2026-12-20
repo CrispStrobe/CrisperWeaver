@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ime_name">CrisperWeaver 听写</string>
+    <string name="ime_record">录音</string>
+    <string name="ime_stop">停止</string>
+    <string name="ime_settings">设置</string>
+    <string name="ime_keyboard">切换键盘</string>
+    <string name="ime_ready">离线听写 · 点按录音开始</string>
+    <string name="ime_listening">正在录音… 点按停止插入文字。最长 30 秒。</string>
+    <string name="ime_working">正在本机转写…</string>
+    <string name="ime_discarded">已取消。正在结束本机处理…</string>
+    <string name="ime_unavailable">请在普通文本框中听写。</string>
+    <string name="ime_permission">请在设置中允许 CrisperWeaver 使用麦克风。</string>
+    <string name="ime_mic_failed">麦克风不可用。请检查权限后重试。</string>
+    <string name="ime_model">请在 CrisperWeaver 设置中选择已下载的单文件语音识别模型。</string>
+    <string name="ime_memory">请在 CrisperWeaver 中选择较小的模型。</string>
+    <string name="ime_silence">未检测到语音，请重试。</string>
+    <string name="ime_timeout">听写超时。请尝试较短的录音。</string>
+    <string name="ime_failed">听写失败。请在 CrisperWeaver 中检查模型。</string>
+    <string name="ime_inserted">已插入文字</string>
+    <string name="ime_rejected">无法在此处插入文字。</string>
+</resources>

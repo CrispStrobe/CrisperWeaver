@@ -988,6 +988,24 @@ abstract class AppLocalizations {
   /// **'Default language'**
   String get settingsDefaultLanguage;
 
+  /// No description provided for @settingsDictationKeyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictation keyboard'**
+  String get settingsDictationKeyboard;
+
+  /// No description provided for @settingsDictationKeyboardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable CrisperWeaver in Android keyboard settings. Offline dictation uses your default language and downloaded default speech model (single file).'**
+  String get settingsDictationKeyboardHint;
+
+  /// No description provided for @settingsKeyboardUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Android settings and search for keyboards to enable CrisperWeaver.'**
+  String get settingsKeyboardUnavailable;
+
   /// No description provided for @settingsAutoDetectLanguage.
   ///
   /// In en, this message translates to:

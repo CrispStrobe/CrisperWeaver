@@ -27,6 +27,7 @@ CrisperWeaver is a cross-platform Flutter app for fully-offline audio transcript
 - **Paste a URL** to a remote file; CrisperWeaver downloads and processes it.
 - **Drag and drop** files onto the transcription screen (desktop) or directly on the batch queue.
 - **Receive shared audio** from the OS share sheet (Android / iOS / macOS).
+- **[Dictate into other Android apps](#android-dictation-keyboard)** with the offline CrisperWeaver keyboard.
 - **Choose your model family and quantisation** — q4_0 / q5_0 / q4_k / q5_k / q6_k / q8_0 variants plus f16 originals. Model picker filters by name, backend and language (ISO 639-1 throughout, so the voice chips and the language dropdown share one vocabulary); Model Management screen auto-probes HuggingFace to discover every available quant. A file that the catalogue and the live probe both know under two names is listed once, under the curated name.
 - **Add from HuggingFace repo** — link-icon button on the Models screen accepts any `OWNER/NAME` HF repo (e.g. `cstr/voxtral-mini-3b-2507-GGUF`), lists the GGUF / .bin files under your chosen backend, and registers them as downloadable models. Mirror of `crispasr --hf-repo` on the CLI side; escape hatch for repos not yet in the baked catalogue.
 - **Download and manage models** from a built-in browser — parallel queue, resume, SHA-1 verify, cancel, delete. Resume is byte-exact: a partial file is appended to only when the server confirms the offset (`206` + matching `Content-Range`), restarted on a `200` or a range mismatch, and the finished file is checked against the length the *server* reports rather than a catalogue estimate. Interrupting keeps what was already fetched; a checksum failure deletes and re-fetches once before it is reported. Companion files (codec / voice / tokenizer GGUFs) auto-download alongside their parent model, including for runtime-discovered HF quants.
@@ -289,6 +290,27 @@ Useful Settings:
   external/shared-storage path needs the one-time "All files access" grant.)
 - **Skip checksum verification** — custom / mirrored GGUFs.
 - **Log level + file sink** — `<app-data>/logs/session.log` for bug reports.
+
+### Android dictation keyboard
+
+1. Download a single-file speech recognition model from the built-in catalog.
+   In **Settings → Transcription**, select its backend, default model and
+   default language. For French, for example, choose `cohere_v2`, a downloaded
+   Cohere Transcribe 2.0 Nano Q5 variant and French.
+2. Tap **Dictation keyboard**, allow microphone access and enable
+   **CrisperWeaver Dictation** in Android's keyboard settings.
+3. Focus a text field in another app and use Android's keyboard switcher
+   to select CrisperWeaver. Tap **Record**, speak, then tap **Stop**.
+   Recording also stops automatically at 30 seconds. The keyboard inserts
+   the transcript at the cursor, replacing any selection. It never presses Send.
+4. Tap **Keyboard** to return to the previous keyboard or open the system
+   picker. To discard an utterance, tap **Cancel** before insertion. Moving
+   the cursor, switching fields or hiding the keyboard also cancels it.
+
+The keyboard runs locally even if the app uses a cloud engine. It does
+not save recordings or add dictation to History. Password and non-text
+fields are disabled. Models that require companion files or a live catalog
+lookup cannot be used. On low-memory phones, choose a smaller model.
 
 ---
 

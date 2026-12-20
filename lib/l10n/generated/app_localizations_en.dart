@@ -507,6 +507,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsDefaultLanguage => 'Default language';
 
   @override
+  String get settingsDictationKeyboard => 'Dictation keyboard';
+
+  @override
+  String get settingsDictationKeyboardHint =>
+      'Enable CrisperWeaver in Android keyboard settings. Offline dictation uses your default language and downloaded default speech model (single file).';
+
+  @override
+  String get settingsKeyboardUnavailable =>
+      'Open Android settings and search for keyboards to enable CrisperWeaver.';
+
+  @override
   String get settingsAutoDetectLanguage => 'Auto-detect language';
 
   @override
