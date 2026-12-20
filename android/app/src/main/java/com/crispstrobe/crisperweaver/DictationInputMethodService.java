@@ -173,6 +173,12 @@ public final class DictationInputMethodService extends InputMethodService {
         super.onFinishInput();
     }
 
+    @Override public void onUnbindInput() {
+        // A client can disconnect without first finishing its input view.
+        discard();
+        super.onUnbindInput();
+    }
+
     @Override public void onWindowHidden() {
         discard();
         super.onWindowHidden();

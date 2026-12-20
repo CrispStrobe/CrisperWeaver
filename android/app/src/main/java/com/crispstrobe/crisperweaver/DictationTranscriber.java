@@ -16,9 +16,10 @@ final class DictationTranscriber implements MethodChannel.Result {
     }
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Runnable timeout = () -> finish(null, R.string.ime_timeout);
+    private final Runnable timeout = this::onTimeout;
     private Listener listener;
     private FlutterEngine engine;
+    private boolean submitted;
 
     void start(Context context, byte[] pcm, Listener listener) {
         this.listener = listener;
@@ -35,7 +36,9 @@ final class DictationTranscriber implements MethodChannel.Result {
                 // duplicate handshake cannot submit the same audio twice.
                 channel.setMethodCallHandler(null);
                 reply.success(null);
-                if (engine != null) channel.invokeMethod("transcribe", pcm, this);
+                if (engine == null) return;
+                submitted = true;
+                channel.invokeMethod("transcribe", pcm, this);
             });
             main.postDelayed(timeout, 120_000);
             String bundle = FlutterInjector.instance().flutterLoader().findAppBundlePath();
@@ -63,15 +66,29 @@ final class DictationTranscriber implements MethodChannel.Result {
         finish(null, R.string.ime_failed);
     }
 
+    private void onTimeout() {
+        // After dispatch, invalidate the editor but let the Dart worker close
+        // its native session. Only a stalled startup can be torn down here.
+        if (!submitted) {
+            finish(null, R.string.ime_timeout);
+            return;
+        }
+        notifyOnce(null, R.string.ime_timeout);
+    }
+
     private void finish(String text, int errorMessage) {
-        if (listener == null) return;
         main.removeCallbacks(timeout);
-        Listener callback = listener;
-        listener = null;
         // Leave the platform message callback before detaching Flutter JNI.
         FlutterEngine completed = engine;
         engine = null;
         if (completed != null) main.post(completed::destroy);
+        notifyOnce(text, errorMessage);
+    }
+
+    private void notifyOnce(String text, int errorMessage) {
+        if (listener == null) return;
+        Listener callback = listener;
+        listener = null;
         callback.onResult(text, errorMessage);
     }
 }
