@@ -499,6 +499,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsDefaultLanguage => '默认语言';
 
   @override
+  String get settingsDictationKeyboard => '听写键盘';
+
+  @override
+  String get settingsDictationKeyboardHint =>
+      '在 Android 键盘设置中启用 CrisperWeaver。离线听写使用默认语言，请将已下载的单文件语音识别模型设为默认模型。';
+
+  @override
+  String get settingsKeyboardUnavailable =>
+      '请打开 Android 设置并搜索“键盘”以启用 CrisperWeaver。';
+
+  @override
   String get settingsAutoDetectLanguage => '自动检测语言';
 
   @override

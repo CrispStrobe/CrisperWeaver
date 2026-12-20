@@ -8,6 +8,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.projection.MediaProjectionManager
 import android.os.Build
+import android.provider.Settings
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -42,6 +43,22 @@ class MainActivity : FlutterActivity() {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         val control = MethodChannel(messenger, controlChannelName)
         val stream = EventChannel(messenger, streamChannelName)
+
+        val keyboardSettings = MethodChannel(messenger, "crisperweaver/keyboard_settings")
+        keyboardSettings.setMethodCallHandler { call, result ->
+            if (call.method != "open") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            try {
+                startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+            } catch (_: RuntimeException) {
+                // Some devices omit this activity or restrict access to it.
+                result.error("unavailable", "Cannot open input method settings", null)
+                return@setMethodCallHandler
+            }
+            result.success(null)
+        }
 
         stream.setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ime_name">Dictée CrisperWeaver</string>
+    <string name="ime_record">Dicter</string>
+    <string name="ime_stop">Arrêter</string>
+    <string name="ime_settings">Réglages</string>
+    <string name="ime_keyboard">Clavier</string>
+    <string name="ime_ready">Dictée hors ligne · Appuyez sur Dicter</string>
+    <string name="ime_listening">Écoute… Appuyez sur Arrêter pour insérer le texte. Limite de 30 secondes.</string>
+    <string name="ime_working">Transcription sur cet appareil…</string>
+    <string name="ime_discarded">Annulé. Fin du traitement local en cours…</string>
+    <string name="ime_unavailable">Choisissez un champ de texte ordinaire pour dicter.</string>
+    <string name="ime_permission">Autorisez CrisperWeaver à utiliser le micro dans les réglages.</string>
+    <string name="ime_mic_failed">Micro indisponible. Vérifiez les autorisations et réessayez.</string>
+    <string name="ime_model">Dans les réglages de CrisperWeaver, choisissez un modèle de reconnaissance téléchargé en un seul fichier.</string>
+    <string name="ime_memory">Choisissez un modèle plus petit dans CrisperWeaver.</string>
+    <string name="ime_silence">Aucune parole détectée. Réessayez.</string>
+    <string name="ime_timeout">Délai dépassé. Essayez une dictée plus courte.</string>
+    <string name="ime_failed">Échec de la dictée. Vérifiez le modèle dans CrisperWeaver.</string>
+    <string name="ime_inserted">Texte inséré</string>
+    <string name="ime_rejected">Impossible d’insérer le texte dans ce champ.</string>
+</resources>

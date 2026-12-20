@@ -1,7 +1,7 @@
 # Privacy Policy — CrisperWeaver
 
 **Effective date:** 2026-07-10
-**Last updated:** 2026-10-03
+**Last updated:** 2026-12-20
 
 CrisperWeaver is an offline-first audio transcription and speech
 synthesis app. This policy explains what data the app accesses, how
@@ -37,6 +37,15 @@ audio files you provide. All audio data stays on your device and is
 never uploaded to any server unless you explicitly choose to use the
 optional cloud transcription feature (HuggingFace Space), in which
 case audio is sent to the third-party endpoint you configure.
+
+The optional **Android dictation keyboard** records only after you tap
+Record, for up to 30 seconds. It holds audio in memory and transcribes
+on the device, even when cloud transcription is enabled in the app.
+It does not read surrounding text, use the clipboard, or save recordings
+or transcripts to History. It inserts the result into the original text
+field. The receiving app then handles that text under its own privacy
+policy. Cancelling discards the result, even if local processing is
+already underway. You can disable the keyboard in Android settings.
 
 ### 1.2 Transcription Data
 

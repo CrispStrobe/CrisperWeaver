@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:flutter/services.dart'
+    show Clipboard, ClipboardData, MethodChannel;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:device_info_plus/device_info_plus.dart';
@@ -266,6 +267,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => _showLanguageSelector(settings),
         ),
+        if (plat.isAndroid)
+          ListTile(
+            title: Text(AppLocalizations.of(context).settingsDictationKeyboard),
+            subtitle: Text(
+                AppLocalizations.of(context).settingsDictationKeyboardHint),
+            trailing: const Icon(Icons.open_in_new),
+            onTap: _openDictationKeyboardSettings,
+          ),
         SwitchListTile(
           title: Text(AppLocalizations.of(context).settingsAutoDetectLanguage),
           subtitle: Text(
@@ -286,6 +295,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       ],
     );
+  }
+
+  Future<void> _openDictationKeyboardSettings() async {
+    const channel = MethodChannel('crisperweaver/keyboard_settings');
+    final l = AppLocalizations.of(context);
+    try {
+      // Only a foreground activity can request the keyboard's mic permission.
+      final status = await Permission.microphone.request();
+      if (!mounted) return;
+      if (!status.isGranted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(l.voiceCloneCaptureNoPermission),
+          action: SnackBarAction(
+            label: l.settingsOpenSettings,
+            onPressed: openAppSettings,
+          ),
+        ));
+        return;
+      }
+      await channel.invokeMethod<void>('open');
+    } on Exception {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l.settingsKeyboardUnavailable)),
+      );
+    }
   }
 
   void _showBackendSelector(SettingsService settings) {
