@@ -65,6 +65,25 @@ void main() {
       }
     });
 
+    test('Piper offers only three pinned reviewed conversions', () {
+      final rows = ModelCatalog.crispasrBackendModels.values
+          .where((m) => m.backend == 'piper').toList();
+      expect(rows.map((m) => m.name).toSet(), {
+        'piper-en-cori', 'piper-de-thorsten-emotional', 'piper-de-mls-medium',
+      });
+      for (final m in rows) {
+        expect(m.url, contains('/resolve/e1c43ca8996facbc317bc8f058f27c09e6d4a5fa/'));
+        expect(m.checksum, matches(RegExp(r'^[a-f0-9]{64}$')));
+        expect(m.languages, hasLength(1));
+        expect(m.fileName, isNot(m.url.split('/').last));
+        expect(m.license, contains('dataset:'));
+      }
+      expect(ModelCatalog.backendRepos.containsKey('piper'), isFalse);
+      final baked = jsonDecode(File('assets/models/catalog.json').readAsStringSync())
+          as List<dynamic>;
+      expect(baked.where((e) => e['backend'] == 'piper'), isEmpty);
+    });
+
     test('no non-commercial licence is recommended', () {
       // Recommending a research-only model from inside the app points users
       // at terms the project does not itself rely on. `piper lessac` is the

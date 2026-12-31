@@ -94,8 +94,8 @@ class StarterModels {
       // Piper. Deliberately **thorsten** and **cori** and not `lessac`:
       // lessac is Blizzard-Challenge research-only, and recommending it from
       // inside the app would be pointing users at a licence the project does
-      // not itself rely on. These two are the CC0 / public-domain voices.
-      'piper-de-thorsten-medium',
+      // not itself rely on. Use only the reviewed December conversions (CC0 and CC BY datasets).
+      'piper-de-thorsten-emotional',
       'piper-en-cori',
     ],
   };
@@ -130,7 +130,7 @@ class StarterModels {
         if (priority == StarterPriority.storage) {
           if (lang == 'de') {
             return const StarterRecommendation(
-              modelId: 'piper-de-thorsten-medium',
+              modelId: 'piper-de-thorsten-emotional',
               route: '/synthesize',
               kind: ModelKind.tts,
             );

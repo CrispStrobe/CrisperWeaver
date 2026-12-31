@@ -1246,3 +1246,7 @@ build walk-through. Add focused EN/DE fixtures using entirely original
 or clearly licensed recordings/text; no source or media from the
 survey. Preserve documented limitations and keep each item unchecked
 until its acceptance evidence exists.
+
+### Piper catalogue provenance
+
+- Piper catalogue provenance (2026-12-31): exact December Cori/MLS/Thorsten-emotional payloads only; legacy Lessac/Ryan and unpinned M-AILABS held. No deletion. Resolve the original May ONNX revision and weight rights before reinstatement; qualify replacement Thorsten-medium from rdh. HF card write access is pending.

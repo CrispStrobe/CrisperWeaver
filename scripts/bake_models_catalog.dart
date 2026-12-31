@@ -597,14 +597,7 @@ const _repos = <RepoSpec>[
     description: 'CosyVoice3 streaming multilingual TTS (11 languages)',
     kind: 'tts',
   ),
-  RepoSpec(
-    backend: 'piper',
-    repoId: 'cstr/piper-voices-GGUF',
-    baseName: 'piper',
-    displayPrefix: 'Piper',
-    description: 'Piper VITS TTS — tiny single-file voices',
-    kind: 'tts',
-  ),
+  // Piper is curated in ModelCatalog; never enumerate the mixed-rights repo.
   // ----- Phase 2 parity: new TTS backends -----
   RepoSpec(backend: 'bark', repoId: 'cstr/bark-small-GGUF', baseName: 'bark-small',
     displayPrefix: 'Bark', description: 'Bark 3-stage GPT-2 TTS (multilingual)', kind: 'tts'),
