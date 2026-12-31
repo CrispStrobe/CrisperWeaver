@@ -224,7 +224,7 @@ void main() {
       ], afterFirst);
       expect(afterFirst, [
         'small-q5_1',
-        'piper-de-thorsten-medium',
+        'piper-de_DE-thorsten-medium-f16',
         'vibevoice-voice-en-Emma_woman',
       ]);
 

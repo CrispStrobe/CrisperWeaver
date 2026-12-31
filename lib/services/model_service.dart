@@ -983,7 +983,7 @@ class ModelService {
         onProgress?.call(0.95);
 
         // Verify download
-        if (skipChecksum) {
+        if (skipChecksum && !(modelDef.backend == 'piper' && modelDef.checksum.length == 64)) {
           Log.instance
               .i('model', 'Skipping checksum for $modelName (user override)');
           break;
@@ -1170,7 +1170,7 @@ class ModelService {
     return 0;
   }
 
-  /// Verify file checksum using SHA-1
+  /// Verify legacy SHA-1 or pinned SHA-256 file checksum
   Future<bool> _verifyChecksum(String filePath, String expectedChecksum) async {
     if (expectedChecksum.isEmpty) return true;
 
@@ -1179,7 +1179,8 @@ class ModelService {
 
     // Use isolate for CPU-intensive checksum calculation
     final result = await Isolate.run(() async {
-      final digest = await sha1.bind(File(filePath).openRead()).first;
+      final algorithm = expectedChecksum.length == 64 ? sha256 : sha1;
+      final digest = await algorithm.bind(File(filePath).openRead()).first;
       return digest.toString();
     });
 
@@ -1592,6 +1593,9 @@ class ModelService {
 
     // For critical models, verify checksum — unless the user has explicitly
     // opted into skipping verification.
+    if (modelDef.backend == 'piper' && modelDef.checksum.length == 64) {
+      return await _verifyChecksum(localPath, modelDef.checksum);
+    }
     if (!skipChecksum &&
         modelDef.checksum.isNotEmpty &&
         modelDef.sizeBytes > 100 * 1024 * 1024) {

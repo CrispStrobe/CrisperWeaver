@@ -88,15 +88,20 @@ void main() {
   });
 
   group('#16 — piper models are in catalog with correct backend', () {
-    test('the model from the crash report is catalogued as piper', () {
-      // Issue #16 specifically mentions "Piper en_US LibriTTS-R (medium)".
-      final def =
-          ModelCatalog.crispasrBackendModels['piper-en-libritts-r-medium'];
-      expect(def, isNotNull,
-          reason: 'the exact model from the #16 crash report must be '
-              'in the static catalog');
+    test('held #16 voice is not offered; reviewed replacement dispatches as piper',
+        () {
+      // The #16 crash model, LibriTTS-R, was fine-tuned from Lessac.
+      // Keep the unsupported-backend regression above, but do not require
+      // its unqualified weights to be advertised in the managed catalogue.
+      expect(
+          ModelCatalog.crispasrBackendModels['piper-en-libritts-r-medium'],
+          isNull);
+      final def = ModelCatalog.crispasrBackendModels['piper-en-cori'];
+      expect(def, isNotNull);
       expect(def!.backend, 'piper');
       expect(def.kind, ModelKind.tts);
+      expect(def.url, contains('/resolve/e1c43ca8996facbc317bc8f058f27c09e6d4a5fa/'));
+      expect(def.checksum, matches(RegExp(r'^[a-f0-9]{64}$')));
     });
 
     test('all piper entries have backend=piper and kind=tts', () {

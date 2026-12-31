@@ -765,7 +765,7 @@ abstract final class ModelCatalog {
     // in favour of the curated key, so the Synthesize screen finds no
     // matching entry until the stored name is rewritten. The alias is
     // what makes that rewrite happen.
-    'piper-de_DE-thorsten-medium-f16': 'piper-de-thorsten-medium',
+    // Legacy Thorsten medium is not a rename: its old weights are on hold.
     'piper-en_GB-cori-medium-f16': 'piper-en-cori',
     // v0.11.0 (e0c8de0, issue #35). The VibeVoice voicepack was
     // re-keyed to the repo's own `<lang>-<Speaker>` id. The bytes are
@@ -2485,166 +2485,49 @@ abstract final class ModelCatalog {
       kind: ModelKind.tts,
       languages: langsEn,
     ),
-    // Piper (rhasspy/piper) — tiny single-file VITS voices (~15-60 MB),
-    // 22.05 kHz (the engine resamples to the host's 24 kHz), 30+ langs.
-    // No companion: the phoneme map + espeak voice are baked into the GGUF.
-    // Only permissively-licensed voices are catalogued: the German
-    // Thorsten-Voice set is CC0, en_GB-cori is public domain. (Restrictive
-    // upstream voices like en_US-lessac (Blizzard 2013, research-only) are
-    // deliberately excluded — see cstr/piper-voices-GGUF's model card.)
-    'piper-de-thorsten-medium': ModelDefinition(
-      name: 'piper-de-thorsten-medium',
-      displayName: 'Piper de Thorsten (medium)',
-      fileName: 'piper-de_DE-thorsten-medium-f16.gguf',
-      url:
-          'https://huggingface.co/cstr/piper-voices-GGUF/resolve/main/piper-de_DE-thorsten-medium-f16.gguf',
-      sizeBytes: 31418528,
-      checksum: '',
-      description: 'Piper VITS TTS — German (Thorsten, medium). Tiny '
-          '(~30 MB), fast on CPU. CC0.',
+    // Piper: only exact reviewed December payloads; unique local names avoid
+    // conflating older cached weights with the reviewed checkpoint.
+    'piper-en-cori': ModelDefinition(
+      name: 'piper-en-cori',
+      displayName: 'Piper en_GB Cori (medium)',
+      fileName: 'piper-en_GB-cori-hifitts-20261228-medium-f16.gguf',
+      url: 'https://huggingface.co/cstr/piper-voices-GGUF/resolve/e1c43ca8996facbc317bc8f058f27c09e6d4a5fa/piper-en_GB-cori-medium-f16.gguf',
+      sizeBytes: 31419552,
+      checksum: 'aa66b20f43f2107ae646a89d5e98c2fe995230799a4487af32ea62223fc4f0c7',
+      description: 'Piper VITS TTS; reviewed December 2026 payload.',
       quantization: 'f16',
       backend: 'piper',
       kind: ModelKind.tts,
-      languages: langsDe,
-    ),
-    'piper-de-thorsten-high': ModelDefinition(
-      name: 'piper-de-thorsten-high',
-      displayName: 'Piper de Thorsten (high)',
-      fileName: 'piper-de_DE-thorsten-high-f16.gguf',
-      url:
-          'https://huggingface.co/cstr/piper-voices-GGUF/resolve/main/piper-de_DE-thorsten-high-f16.gguf',
-      sizeBytes: 56770752,
-      checksum: '',
-      description: 'Piper VITS TTS — German (Thorsten, high quality, '
-          '~54 MB). CC0.',
-      quantization: 'f16',
-      backend: 'piper',
-      kind: ModelKind.tts,
-      languages: langsDe,
+      languages: langsEn,
+      license: 'MIT (upstream collection tag); CC-BY-4.0 dataset: Hi-Fi TTS, SLR109',
     ),
     'piper-de-thorsten-emotional': ModelDefinition(
       name: 'piper-de-thorsten-emotional',
       displayName: 'Piper de Thorsten (emotional)',
-      fileName: 'piper-de_DE-thorsten_emotional-medium-f16.gguf',
-      url:
-          'https://huggingface.co/cstr/piper-voices-GGUF/resolve/main/piper-de_DE-thorsten_emotional-medium-f16.gguf',
-      sizeBytes: 18048768,
-      checksum: '',
-      description: 'Piper VITS TTS — German (Thorsten emotional, ~17 MB). '
-          'CC0.',
+      fileName: 'piper-de_DE-thorsten_emotional-rdh-20261228-medium-f16.gguf',
+      url: 'https://huggingface.co/cstr/piper-voices-GGUF/resolve/e1c43ca8996facbc317bc8f058f27c09e6d4a5fa/piper-de_DE-thorsten_emotional-medium-f16.gguf',
+      sizeBytes: 38205312,
+      checksum: 'cefdb20c93c8e3f64abbd38200dc3b7683d66d1cc8440e5329e787b90463aafc',
+      description: 'Piper VITS TTS; reviewed December 2026 payload.',
       quantization: 'f16',
       backend: 'piper',
       kind: ModelKind.tts,
       languages: langsDe,
+      license: 'MIT (upstream collection tag); CC0 dataset: Thorsten-Voice / rdh',
     ),
-    'piper-en-cori': ModelDefinition(
-      name: 'piper-en-cori',
-      displayName: 'Piper en_GB Cori (medium)',
-      fileName: 'piper-en_GB-cori-medium-f16.gguf',
-      url:
-          'https://huggingface.co/cstr/piper-voices-GGUF/resolve/main/piper-en_GB-cori-medium-f16.gguf',
-      sizeBytes: 31418496,
-      checksum: '',
-      description: 'Piper VITS TTS — English (GB, Cori, medium, ~30 MB). '
-          'Public domain.',
-      quantization: 'f16',
-      backend: 'piper',
-      kind: ModelKind.tts,
-      languages: langsEn,
-    ),
-    'piper-de-kerstin-low': ModelDefinition(
-      name: 'piper-de-kerstin-low',
-      displayName: 'Piper de Kerstin (low)',
-      fileName: 'piper-de_DE-kerstin-low-f16.gguf',
-      url:
-          'https://huggingface.co/cstr/piper-voices-GGUF/resolve/main/piper-de_DE-kerstin-low-f16.gguf',
-      sizeBytes: 31369856,
-      checksum: '',
-      description: 'Piper VITS TTS — German (Kerstin, low, ~30 MB). CC0.',
-      quantization: 'f16',
-      backend: 'piper',
-      kind: ModelKind.tts,
-      languages: langsDe,
-    ),
-    // mls + libritts_r are CC-BY 4.0 — attribution required when shipping
-    // their audio (MLS / LibriTTS-R). See cstr/piper-voices-GGUF model card.
     'piper-de-mls-medium': ModelDefinition(
       name: 'piper-de-mls-medium',
       displayName: 'Piper de MLS (medium)',
-      fileName: 'piper-de_DE-mls-medium-f16.gguf',
-      url:
-          'https://huggingface.co/cstr/piper-voices-GGUF/resolve/main/piper-de_DE-mls-medium-f16.gguf',
-      sizeBytes: 18282208,
-      checksum: '',
-      description: 'Piper VITS TTS — German (MLS, medium, ~17 MB). '
-          'CC-BY 4.0 (attribution).',
+      fileName: 'piper-de_DE-mls-20261228-medium-f16.gguf',
+      url: 'https://huggingface.co/cstr/piper-voices-GGUF/resolve/e1c43ca8996facbc317bc8f058f27c09e6d4a5fa/piper-de_DE-mls-medium-f16.gguf',
+      sizeBytes: 38440928,
+      checksum: '0e93cef771a0330de3d87cf1ce209787af498c35ec8e5960d0dc30e78c825112',
+      description: 'Piper VITS TTS; reviewed December 2026 payload.',
       quantization: 'f16',
       backend: 'piper',
       kind: ModelKind.tts,
       languages: langsDe,
-    ),
-    'piper-en-libritts-r-medium': ModelDefinition(
-      name: 'piper-en-libritts-r-medium',
-      displayName: 'Piper en_US LibriTTS-R (medium)',
-      fileName: 'piper-en_US-libritts_r-medium-f16.gguf',
-      url:
-          'https://huggingface.co/cstr/piper-voices-GGUF/resolve/main/piper-en_US-libritts_r-medium-f16.gguf',
-      sizeBytes: 18966336,
-      checksum: '',
-      description: 'Piper VITS TTS — English (US, LibriTTS-R, medium, '
-          '~18 MB). CC-BY 4.0 (attribution).',
-      quantization: 'f16',
-      backend: 'piper',
-      kind: ModelKind.tts,
-      languages: langsEn,
-    ),
-    // M-AILABS German voices — BSD-style license (commercial + redistribution
-    // OK if the copyright notice is retained; derived from LibriVox/Gutenberg
-    // public-domain sources). See cstr/piper-voices-GGUF model card.
-    'piper-de-eva_k-xlow': ModelDefinition(
-      name: 'piper-de-eva_k-xlow',
-      displayName: 'Piper de Eva K (x-low)',
-      fileName: 'piper-de_DE-eva_k-x_low-f16.gguf',
-      url:
-          'https://huggingface.co/cstr/piper-voices-GGUF/resolve/main/piper-de_DE-eva_k-x_low-f16.gguf',
-      sizeBytes: 10089344,
-      checksum: '',
-      description: 'Piper VITS TTS — German (Eva K, x-low, ~10 MB). '
-          'M-AILABS (BSD-style).',
-      quantization: 'f16',
-      backend: 'piper',
-      kind: ModelKind.tts,
-      languages: langsDe,
-    ),
-    'piper-de-karlsson-low': ModelDefinition(
-      name: 'piper-de-karlsson-low',
-      displayName: 'Piper de Karlsson (low)',
-      fileName: 'piper-de_DE-karlsson-low-f16.gguf',
-      url:
-          'https://huggingface.co/cstr/piper-voices-GGUF/resolve/main/piper-de_DE-karlsson-low-f16.gguf',
-      sizeBytes: 31369856,
-      checksum: '',
-      description: 'Piper VITS TTS — German (Karlsson, low, ~30 MB). '
-          'M-AILABS (BSD-style).',
-      quantization: 'f16',
-      backend: 'piper',
-      kind: ModelKind.tts,
-      languages: langsDe,
-    ),
-    'piper-de-ramona-low': ModelDefinition(
-      name: 'piper-de-ramona-low',
-      displayName: 'Piper de Ramona (low)',
-      fileName: 'piper-de_DE-ramona-low-f16.gguf',
-      url:
-          'https://huggingface.co/cstr/piper-voices-GGUF/resolve/main/piper-de_DE-ramona-low-f16.gguf',
-      sizeBytes: 31369856,
-      checksum: '',
-      description: 'Piper VITS TTS — German (Ramona, low, ~30 MB). '
-          'M-AILABS (BSD-style).',
-      quantization: 'f16',
-      backend: 'piper',
-      kind: ModelKind.tts,
-      languages: langsDe,
+      license: 'MIT (upstream collection tag); CC-BY-4.0 dataset: MLS, SLR94',
     ),
     // CosyVoice3 0.5B-2512 (FunAudioLLM) — three-stage TTS (LLM AR → flow
     // Euler → HiFT vocoder), 24 kHz, zero-shot voice cloning via a baked
@@ -7587,18 +7470,8 @@ abstract final class ModelCatalog {
       ],
       defaultLanguages: langsCosyvoice10,
     ),
-    // Piper — single-file VITS voices, no companion. baseName 'piper' lets
-    // the HF-repo probe pick up sibling piper-*.gguf voices once hosted.
-    'piper': BackendRepo(
-      backend: 'piper',
-      repoId: 'cstr/piper-voices-GGUF',
-      baseName: 'piper',
-      displayPrefix: 'Piper',
-      description: 'Piper VITS TTS — tiny (~15-60 MB) single-file voices '
-          '(German Thorsten CC0, en_GB Cori public domain)',
-      kind: ModelKind.tts,
-      defaultLanguages: <String>['de', 'en'],
-    ),
+    // Piper is intentionally curated only; a repository-wide probe would
+    // reintroduce voices with unresolved weight provenance.
     // ----- New TTS BackendRepos (Phase 2: full CrispASR parity) -----
     'bark': BackendRepo(
       backend: 'bark',
